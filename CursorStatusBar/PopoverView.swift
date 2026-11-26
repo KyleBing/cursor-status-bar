@@ -20,6 +20,9 @@ enum PopoverTab: String, CaseIterable, Identifiable {
 
 struct PopoverView: View {
     @EnvironmentObject var store: UsageStore
+    // 面板最大高度；没有图表和最近用量时按内容收起，不再占满这块高度
+    var maxPanelHeight: CGFloat = 700
+    var onContentHeight: (CGFloat) -> Void = { _ in }
     // 记住上次停留的 tab，下次打开面板保持选择
     @AppStorage("selectedPopoverTab") private var selectedTab: PopoverTab = .cursor
     @State private var tokenDraft = ""
@@ -45,8 +48,18 @@ struct PopoverView: View {
         .padding(.top, 8)
         .padding(.bottom, 8)
         .background(Color(nsColor: .windowBackgroundColor))
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .frame(width: 360)
+        .frame(maxWidth: .infinity, maxHeight: fillPanel ? .infinity : nil, alignment: .top)
+        .frame(width: 360, height: fillPanel ? maxPanelHeight : nil, alignment: .top)
+        .fixedSize(horizontal: false, vertical: !fillPanel)
+        .background(
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { reportHeight(geo.size.height) }
+                    .onChange(of: geo.size.height) { _, height in
+                        reportHeight(height)
+                    }
+            }
+        )
         .task {
             if let t = TokenStore.load() { tokenDraft = t }
             await store.refreshDetails()
@@ -66,18 +79,44 @@ struct PopoverView: View {
         .labelsHidden()
     }
 
+    // 有 token 的柱才算有图；全 0 的占位柱不当作数据
+    private var hasChartData: Bool {
+        store.chartBars.contains { $0.tokens > 0 }
+    }
+
+    private var hasLastUsage: Bool {
+        !store.lastEvents.isEmpty
+    }
+
+    // DeepSeek 或 Cursor 有图 / 有最近用量时铺满；否则按内容高度
+    private var fillPanel: Bool {
+        selectedTab == .deepSeek || hasChartData || hasLastUsage
+    }
+
+    private func reportHeight(_ height: CGFloat) {
+        let next = fillPanel ? maxPanelHeight : height
+        DispatchQueue.main.async {
+            onContentHeight(next)
+        }
+    }
+
     // 原来的 Cursor 面板内容
     private var cursorTab: some View {
         VStack(alignment: .leading, spacing: 10) {
             summary
-            Divider()
-            chart
-            Divider()
-            lastList
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // 没有按日消耗就不画图，也不留图表高度
+            if hasChartData {
+                Divider()
+                chart
+            }
+            if hasLastUsage {
+                Divider()
+                lastList
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
             settings
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: fillPanel ? .infinity : nil, alignment: .topLeading)
     }
 
     private var summary: some View {
@@ -133,13 +172,15 @@ struct PopoverView: View {
                 }
                 if let reset = usage.resetLabel {
                     Text(reset)
-                        .font(.caption)
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let grokReset = store.grokBot?.resetLabel {
                     Text(grokReset)
-                        .font(.caption)
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else if let err = store.errorMessage {
                 Text(err).font(.caption).foregroundStyle(.red)
@@ -157,9 +198,9 @@ struct PopoverView: View {
         return formatter.localizedString(for: date, relativeTo: now)
     }
 
-    // Bundle 短版本，例如 1.04
+    // Bundle 短版本，例如 1.05
     private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.04"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.05"
     }
 
     private var githubURL: URL {

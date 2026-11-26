@@ -290,21 +290,27 @@ final class CursorAPI {
             plan = dictVal(individual, "plan")
         }
         if let plan {
-            let auto = doubleVal(plan["autoPercentUsed"]) ?? doubleVal(plan["auto_percent_used"]) ?? 0
-            let api = doubleVal(plan["apiPercentUsed"]) ?? doubleVal(plan["api_percent_used"]) ?? 0
+            let autoRaw = plan["autoPercentUsed"] ?? plan["auto_percent_used"]
+            let apiRaw = plan["apiPercentUsed"] ?? plan["api_percent_used"]
+            let auto = doubleVal(autoRaw) ?? 0
+            let api = doubleVal(apiRaw) ?? 0
             let total = doubleVal(plan["totalPercentUsed"]) ?? doubleVal(plan["total_percent_used"])
             out.remaining = doubleVal(plan["remaining"])
             out.limit = doubleVal(plan["limit"])
             out.totalPercentUsed = total
-            // 无 Auto/API 拆分、只有 total → 融合套餐；圆环用 total 填 Auto 槽位
-            if auto == 0, api == 0, let total {
-                out.planKind = .unified
-                out.autoPercentUsed = total
-                out.apiPercentUsed = 0
-            } else {
+            // 旧套餐同时带 Auto 与 API。新套餐只回 total / auto，没有 API 字段
+            if autoRaw != nil, apiRaw != nil {
                 out.planKind = .classic
                 out.autoPercentUsed = auto
                 out.apiPercentUsed = api
+            } else if let total {
+                out.planKind = .unified
+                out.autoPercentUsed = total
+                out.apiPercentUsed = 0
+            } else if autoRaw != nil {
+                out.planKind = .unified
+                out.autoPercentUsed = auto
+                out.apiPercentUsed = 0
             }
         }
         if let slu = dictVal(root, "spendLimitUsage") ?? dictVal(root, "spend_limit_usage") {

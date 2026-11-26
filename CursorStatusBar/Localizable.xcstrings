@@ -786,6 +786,56 @@
         }
       }
     },
+    "Resets %1$@ · %2$@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 重置 · %2$@"
+          }
+        }
+      }
+    },
+    "Grok resets %1$@ · %2$@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grok %1$@ 重置 · %2$@"
+          }
+        }
+      }
+    },
+    "%lldd %lldh %lldm left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余 %lld天 %lld小时 %lld分"
+          }
+        }
+      }
+    },
+    "%lldh %lldm left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余 %lld小时 %lld分"
+          }
+        }
+      }
+    },
+    "%lldm left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余 %lld分"
+          }
+        }
+      }
+    },
     "Reset" : {
       "extractionState" : "stale",
       "localizations" : {

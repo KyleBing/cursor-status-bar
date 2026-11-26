@@ -8,6 +8,8 @@ final class StatusPanelController: NSObject {
     private var panel: KeyablePanel?
     private var host: NSHostingController<AnyView>?
     private var clickMonitor: Any?
+    private var maxHeight: CGFloat = 700
+    private var anchorTop: CGFloat = 0
 
     init(store: UsageStore, deepSeek: DeepSeekStore) {
         self.store = store
@@ -39,7 +41,8 @@ final class StatusPanelController: NSObject {
 
         let visible = screen.visibleFrame
         let width: CGFloat = 360
-        let maxHeight = min(700, max(280, visible.height - 16))
+        maxHeight = min(700, max(280, visible.height - 16))
+        anchorTop = visible.maxY
         var x = mouse.x - width / 2
         x = min(max(x, visible.minX + 8), visible.maxX - width - 8)
         let y = visible.maxY - maxHeight
@@ -47,12 +50,13 @@ final class StatusPanelController: NSObject {
 
         let host = NSHostingController(
             rootView: AnyView(
-                PopoverView()
-                    .environmentObject(store)
-                    .environmentObject(deepSeek)
-                    .frame(width: width, height: maxHeight)
-                    .background(Color(nsColor: .windowBackgroundColor))
-                    .ignoresSafeArea()
+                PopoverView(maxPanelHeight: maxHeight) { [weak self] height in
+                    self?.resize(to: height)
+                }
+                .environmentObject(store)
+                .environmentObject(deepSeek)
+                .background(Color(nsColor: .windowBackgroundColor))
+                .ignoresSafeArea()
             )
         )
         self.host = host
@@ -97,6 +101,18 @@ final class StatusPanelController: NSObject {
             self?.handleOutsideClick()
         }
         Task { await store.refreshDetails() }
+    }
+
+    // 没有图表和最近用量时把窗口收到内容高度，顶边仍贴着菜单栏
+    private func resize(to height: CGFloat) {
+        guard let panel else { return }
+        let next = min(maxHeight, max(160, height.rounded()))
+        var frame = panel.frame
+        guard abs(frame.height - next) > 1 else { return }
+        frame.size.height = next
+        frame.origin.y = anchorTop - next
+        panel.setFrame(frame, display: true)
+        host?.view.frame = panel.contentView?.bounds ?? NSRect(origin: .zero, size: frame.size)
     }
 
     private func handleOutsideClick() {

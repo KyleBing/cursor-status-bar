@@ -48,17 +48,40 @@ struct PeriodUsage: Equatable {
 
     var resetLabel: String? {
         guard let end = billingCycleEnd else { return nil }
-        return Self.resetText(until: end, prefix: "Reset")
+        return Self.resetText(until: end, grok: false)
     }
 
-    static func resetText(until end: Date, prefix: String) -> String {
-        let days = max(0, Calendar.current.dateComponents([.day], from: Date(), to: end).day ?? 0)
+    // 重置时刻写到几时几分，并给出剩余的天 / 小时 / 分钟
+    static func resetText(until end: Date, grok: Bool) -> String {
+        let when = clockText(from: end)
+        let left = remainingText(until: end)
+        if grok {
+            return String(format: String(localized: "Grok resets %1$@ · %2$@"), when, left)
+        }
+        return String(format: String(localized: "Resets %1$@ · %2$@"), when, left)
+    }
+
+    private static func clockText(from date: Date) -> String {
         let fmt = DateFormatter()
-        fmt.dateStyle = .long
-        fmt.timeStyle = .none
-        let dateText = fmt.string(from: end)
-        let dayWord = days == 1 ? "day" : "days"
-        return "\(prefix) in \(days) \(dayWord) on \(dateText)"
+        fmt.locale = .current
+        fmt.timeZone = .current
+        // yMMMdHm：本地日期 + 24 小时制的时和分（中文如 2026年11月28日 14:32）
+        fmt.setLocalizedDateFormatFromTemplate("yMMMdHm")
+        return fmt.string(from: date)
+    }
+
+    private static func remainingText(until end: Date, now: Date = Date()) -> String {
+        let seconds = max(0, Int(end.timeIntervalSince(now)))
+        let days = seconds / 86_400
+        let hours = (seconds % 86_400) / 3_600
+        let minutes = (seconds % 3_600) / 60
+        if days > 0 {
+            return String(format: String(localized: "%lldd %lldh %lldm left"), days, hours, minutes)
+        }
+        if hours > 0 {
+            return String(format: String(localized: "%lldh %lldm left"), hours, minutes)
+        }
+        return String(format: String(localized: "%lldm left"), minutes)
     }
 
     private func clamp(_ value: Double) -> Int {
@@ -79,7 +102,7 @@ struct GrokBotUsage: Equatable {
 
     var resetLabel: String? {
         guard let end = resetAt else { return nil }
-        return PeriodUsage.resetText(until: end, prefix: "Grok reset")
+        return PeriodUsage.resetText(until: end, grok: true)
     }
 }
 

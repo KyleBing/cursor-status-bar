@@ -164,10 +164,22 @@ final class UsageStore: ObservableObject {
     func refreshDetails(forceChart: Bool = false) async {
         await refreshPeriod()
         await refreshLast()
+        // 新套餐拉不到按日消耗，不请求、不展示柱状图
+        if usage?.planKind == .unified {
+            chartBars = []
+            isChartLoading = false
+            chartLastUpdated = nil
+            return
+        }
         await refreshChart(chartRange, force: forceChart)
     }
 
     func selectChart(_ range: ChartRange) async {
+        guard usage?.planKind != .unified else {
+            chartBars = []
+            isChartLoading = false
+            return
+        }
         chartRange = range
         chartLastUpdated = chartUpdatedAt[range]
         // 有缓存先展示，过期则后台再拉
