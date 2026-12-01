@@ -1,9 +1,6 @@
 # Cursor Status Bar
 
-<img width="406" height="746" alt="image" src="https://github.com/user-attachments/assets/2a9ed11a-bf66-436e-8cd2-728f2d56793d" />
-
-<img width="406" height="746" alt="image" src="https://github.com/user-attachments/assets/bb9c1b5c-0cb2-4fd3-9f8c-8c3bb030b504" />
-
+<img width="505" height="792" alt="Screenshot 2026-12-01 at 16 31 00" src="https://github.com/user-attachments/assets/c154ad1b-2488-40ea-b4eb-d668f099c81c" />
 
 
 macOS 菜单栏应用：默认用圆环显示 Cursor **Auto 剩余百分比**，也可切换成三根用量柱（Auto / API / On-demand）。配置两个账号后，菜单栏并排显示两个扇形（绿账号 1 / 青账号 2）。点击打开面板，顶部可切换两个 tab：
