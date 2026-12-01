@@ -5,6 +5,7 @@
 - 支持同时添加两个 Cursor 账号：可指定配置目录（`--user-data-dir`），或点 **Scan** 扫描本机 `state.vscdb`。
 - 菜单栏在双账号时并排显示两个 Auto 剩余扇形（绿 / 青）；面板顶部可切换账号查看图表与最近用量。
 - 设置区按账号编辑配置目录与 AccessToken；副号可一键移除。
+- 恢复 GitHub Actions：推送 `v*` tag 自动编译并发布 zip / dmg。
 
 ## 1.05 — 2026-11-27
 

@@ -111,18 +111,20 @@ DeepSeek tab 是只读用量面板，不含对话功能：
 
 ## 发布
 
-本地打包后，手动上传到 [Releases](https://github.com/KyleBing/cursor-status-bar/releases)：
+推送 `v*` tag 会触发 GitHub Actions：在 `macos-latest` 上编译 Release，打包 zip / dmg，并创建 [GitHub Release](https://github.com/KyleBing/cursor-status-bar/releases) 上传产物。
+
+```bash
+git tag v1.06
+git push origin v1.06
+```
+
+也可在 Actions 里手动跑 **Release** workflow，填已有 tag（例如 `v1.06`）。
+
+本地打包仍可用：
 
 ```bash
 ./scripts/package.sh
-# 在 GitHub 创建 Release，上传 dist/CursorStatusBar-<version>.zip 或 .dmg
-```
-
-可选：打版本 tag 便于对照版本号（不再触发自动编译）：
-
-```bash
-git tag v1.01
-git push origin v1.01
+# 产物在 dist/CursorStatusBar-<version>.zip / .dmg
 ```
 
 变更记录见 [CHANGELOG.md](CHANGELOG.md)。
