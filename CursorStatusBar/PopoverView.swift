@@ -26,10 +26,15 @@ struct PopoverView: View {
     // 记住上次停留的 tab，下次打开面板保持选择
     @AppStorage("selectedPopoverTab") private var selectedTab: PopoverTab = .cursor
     @State private var tokenDraft = ""
+    @State private var configDirDraft = ""
     @State private var showToken = false
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var hoverBar: ChartBar?
     @State private var tokenCopiedHint = false
+    // 设置区正在编辑的账号（可与面板选中账号同步）
+    @State private var settingsSlot: CursorAccountSlot = .primary
+    @State private var discovered: [CursorLocalToken.DiscoveredInstall] = []
+    @State private var isScanning = false
     // 界面语言：改动后要重启才生效，所以单独记一个待重启标记
     @State private var language = AppLanguage.current
     @State private var languageNeedsRestart = false
@@ -61,12 +66,22 @@ struct PopoverView: View {
             }
         )
         .task {
-            if let t = TokenStore.load() { tokenDraft = t }
+            settingsSlot = store.activeSlot
+            loadDrafts(for: settingsSlot)
             await store.refreshDetails()
         }
         .onChange(of: store.chartRange) { _, range in
             Task { await store.selectChart(range) }
         }
+        .onChange(of: store.activeSlot) { _, slot in
+            settingsSlot = slot
+            loadDrafts(for: slot)
+        }
+    }
+
+    private func loadDrafts(for slot: CursorAccountSlot) {
+        tokenDraft = TokenStore.load(slot: slot) ?? ""
+        configDirDraft = store.configDir(for: slot)
     }
 
     private var tabPicker: some View {
@@ -104,6 +119,9 @@ struct PopoverView: View {
     private var cursorTab: some View {
         VStack(alignment: .leading, spacing: 10) {
             summary
+            if store.hasSecondaryAccount {
+                accountPicker
+            }
             // 没有按日消耗就不画图，也不留图表高度
             if hasChartData {
                 Divider()
@@ -117,6 +135,24 @@ struct PopoverView: View {
             settings
         }
         .frame(maxWidth: .infinity, maxHeight: fillPanel ? .infinity : nil, alignment: .topLeading)
+    }
+
+    private var accountPicker: some View {
+        Picker("account", selection: $store.activeSlot) {
+            ForEach(CursorAccountSlot.allCases) { slot in
+                Text(accountPickerTitle(slot)).tag(slot)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+    }
+
+    private func accountPickerTitle(_ slot: CursorAccountSlot) -> String {
+        if let email = store.email(for: slot), !email.isEmpty {
+            let short = email.split(separator: "@").first.map(String.init) ?? email
+            return short
+        }
+        return slot.title
     }
 
     private var summary: some View {
@@ -142,6 +178,11 @@ struct PopoverView: View {
                     .foregroundStyle(.secondary)
                 githubLink
             }
+
+            if store.hasSecondaryAccount {
+                dualAccountOverview
+            }
+
             if let usage = store.usage {
                 // 旧套餐：Auto + API；融合套餐：一条 Included
                 if usage.planKind == .unified {
@@ -190,6 +231,41 @@ struct PopoverView: View {
         }
     }
 
+    // 双账号总览：绿 / 青对应菜单栏两个扇形
+    private var dualAccountOverview: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(CursorAccountSlot.allCases) { slot in
+                let selected = store.activeSlot == slot
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(slot == .primary ? Color.green : Color.teal)
+                        .frame(width: 8, height: 8)
+                    Text(store.email(for: slot) ?? slot.title)
+                        .font(.caption.weight(selected ? .semibold : .regular))
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    if let usage = store.usage(for: slot) {
+                        Text("\(usage.autoRemaining)%")
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(usage.autoRemaining <= 15 ? Color.red : Color.primary)
+                    } else if store.hasToken(for: slot) {
+                        Text("--")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("Not set")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { store.activeSlot = slot }
+                .opacity(selected ? 1 : 0.72)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
     // 相对时间随系统 locale 显示
     private func relativeUpdated(from date: Date?, now: Date) -> String {
         guard let date else { return "" }
@@ -198,9 +274,9 @@ struct PopoverView: View {
         return formatter.localizedString(for: date, relativeTo: now)
     }
 
-    // Bundle 短版本，例如 1.05
+    // Bundle 短版本，例如 1.06
     private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.05"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.06"
     }
 
     private var githubURL: URL {
@@ -435,8 +511,81 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 6) {
             Divider()
             HStack(spacing: 6) {
-                Text("AccessToken")
+                Text("Accounts")
                     .font(.subheadline.weight(.semibold))
+                Picker("settings account", selection: $settingsSlot) {
+                    ForEach(CursorAccountSlot.allCases) { slot in
+                        Text(slot.title).tag(slot)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 160)
+                .onChange(of: settingsSlot) { _, slot in
+                    loadDrafts(for: slot)
+                }
+                Spacer(minLength: 0)
+            }
+
+            Text("Config directory")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                TextField("~/Library/Application Support/Cursor", text: $configDirDraft)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.caption)
+                Button("Browse") { browseConfigDir() }
+                    .controlSize(.small)
+                Button("Scan") { scanInstalls() }
+                    .controlSize(.small)
+                    .disabled(isScanning)
+            }
+
+            if isScanning {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Scanning…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } else if !discovered.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Found installs")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    ForEach(discovered.prefix(6)) { install in
+                        Button {
+                            configDirDraft = install.configRoot.path
+                            store.applyConfigDir(install.configRoot.path, slot: settingsSlot)
+                            if let token = store.importToken(slot: settingsSlot, configPath: install.configRoot.path) {
+                                tokenDraft = token
+                                store.activeSlot = settingsSlot
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: install.hasToken ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(install.hasToken ? Color.green : Color.secondary)
+                                    .font(.caption2)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(install.email ?? String(localized: "Signed out"))
+                                        .font(.caption)
+                                        .lineLimit(1)
+                                    Text(install.configRoot.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            HStack(spacing: 6) {
+                Text("AccessToken")
+                    .font(.caption.weight(.semibold))
                 Button {
                     copyTokenToPasteboard()
                 } label: {
@@ -468,19 +617,27 @@ struct PopoverView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Button("Import from Cursor") {
-                        if let token = store.importTokenFromCursor() {
+                        store.applyConfigDir(configDirDraft, slot: settingsSlot)
+                        if let token = store.importToken(slot: settingsSlot, configPath: configDirDraft) {
                             tokenDraft = token
+                            store.activeSlot = settingsSlot
                         }
                     }
-                    .disabled(!CursorLocalToken.isCursorInstalled)
-                    .help(CursorLocalToken.isCursorInstalled
-                        ? String(localized: "Import session token from local Cursor SQLite")
-                        : String(localized: "Cursor not detected"))
+                    .help(String(localized: "Import session token from local Cursor SQLite"))
                     Button("Save") {
-                        store.applyToken(tokenDraft)
+                        store.applyConfigDir(configDirDraft, slot: settingsSlot)
+                        store.applyToken(tokenDraft, slot: settingsSlot)
+                        store.activeSlot = settingsSlot
                     }
                     Button("Refresh") {
                         Task { await store.refreshDetails(forceChart: true) }
+                    }
+                    if settingsSlot == .secondary, store.hasToken(for: .secondary) {
+                        Button("Remove") {
+                            store.clearAccount(.secondary)
+                            loadDrafts(for: .secondary)
+                        }
+                        .foregroundStyle(.red)
                     }
                     Spacer(minLength: 0)
                 }
@@ -498,10 +655,10 @@ struct PopoverView: View {
                         NSApplication.shared.terminate(nil)
                     }
                 }
-                // 三柱：左绿 Auto、中蓝 API、右橙 Demand，默认关
+                // 三柱：左绿 Auto、中蓝 API、右橙 Demand；双账号时菜单栏仍显示双扇形
                 Toggle("Usage bars", isOn: $store.showExtraRings)
                     .toggleStyle(.checkbox)
-                    .help("Three bars: green Auto, blue API, orange On-demand")
+                    .help("Three bars: green Auto, blue API, orange On-demand (single account only)")
                 // 界面语言：跟随系统 / English / 简体中文，写 AppleLanguages 后重启生效
                 HStack(spacing: 6) {
                     Text("Language")
@@ -542,6 +699,32 @@ struct PopoverView: View {
                 .buttonStyle(.link)
             }
             .controlSize(.small)
+        }
+    }
+
+    private func browseConfigDir() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = URL(fileURLWithPath: configDirDraft.isEmpty
+            ? CursorLocalToken.defaultConfigRoot.path
+            : (configDirDraft as NSString).expandingTildeInPath)
+        panel.message = String(localized: "Choose a Cursor config directory (user-data-dir)")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        configDirDraft = url.path
+        store.applyConfigDir(url.path, slot: settingsSlot)
+    }
+
+    private func scanInstalls() {
+        isScanning = true
+        discovered = []
+        Task.detached(priority: .userInitiated) {
+            let found = CursorLocalToken.discoverInstalls()
+            await MainActor.run {
+                discovered = found
+                isScanning = false
+            }
         }
     }
 

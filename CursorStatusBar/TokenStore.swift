@@ -3,7 +3,6 @@ import Security
 
 enum TokenStore {
     private static let service = "com.kylebing.CursorStatusBar"
-    private static let account = "cursor.token"
     // DeepSeek API key 与 Cursor token 分开存放
     private static let deepSeekAccount = "deepseek.apiKey"
     // DeepSeek 开放平台网页登录 token（读平台用量接口用，不是 API key）
@@ -11,26 +10,72 @@ enum TokenStore {
     // 平台接口可能需要浏览器 cookie，随 token 一起保存（可空）
     private static let deepSeekPlatformCookieAccount = "deepseek.platformCookie"
 
-    private static let allAccounts = [
-        account,
-        deepSeekAccount,
-        deepSeekPlatformAccount,
-        deepSeekPlatformCookieAccount
-    ]
+    private static let allAccounts: [String] = {
+        var list = CursorAccountSlot.allCases.flatMap {
+            [$0.tokenAccount, $0.configDirAccount, $0.emailAccount]
+        }
+        list.append(contentsOf: [
+            deepSeekAccount,
+            deepSeekPlatformAccount,
+            deepSeekPlatformCookieAccount
+        ])
+        return list
+    }()
 
     // 进程内缓存，避免重复读盘
     private static var memory: [String: String]?
 
+    // MARK: - Cursor primary（兼容旧 API）
+
     static func load() -> String? {
-        load(forAccount: account)
+        load(slot: .primary)
     }
 
     static func save(_ token: String) {
-        save(token, forAccount: account)
+        save(token, slot: .primary)
     }
 
     static func delete() {
-        delete(forAccount: account)
+        delete(slot: .primary)
+    }
+
+    // MARK: - Cursor slots
+
+    static func load(slot: CursorAccountSlot) -> String? {
+        load(forAccount: slot.tokenAccount)
+    }
+
+    static func save(_ token: String, slot: CursorAccountSlot) {
+        save(token, forAccount: slot.tokenAccount)
+    }
+
+    static func delete(slot: CursorAccountSlot) {
+        delete(forAccount: slot.tokenAccount)
+        delete(forAccount: slot.emailAccount)
+    }
+
+    static func loadConfigDir(slot: CursorAccountSlot) -> String? {
+        load(forAccount: slot.configDirAccount)
+    }
+
+    static func saveConfigDir(_ path: String, slot: CursorAccountSlot) {
+        save(path, forAccount: slot.configDirAccount)
+    }
+
+    static func deleteConfigDir(slot: CursorAccountSlot) {
+        delete(forAccount: slot.configDirAccount)
+    }
+
+    static func loadEmail(slot: CursorAccountSlot) -> String? {
+        load(forAccount: slot.emailAccount)
+    }
+
+    static func saveEmail(_ email: String, slot: CursorAccountSlot) {
+        save(email, forAccount: slot.emailAccount)
+    }
+
+    static func deleteEmail(slot: CursorAccountSlot) {
+        delete(forAccount: slot.emailAccount)
     }
 
     static func loadDeepSeekKey() -> String? {

@@ -6,21 +6,22 @@
 
 
 
-macOS 菜单栏应用：默认用圆环显示 Cursor **Auto 剩余百分比**，也可切换成三根用量柱（Auto / API / On-demand）。点击打开面板，顶部可切换两个 tab：
+macOS 菜单栏应用：默认用圆环显示 Cursor **Auto 剩余百分比**，也可切换成三根用量柱（Auto / API / On-demand）。配置两个账号后，菜单栏并排显示两个扇形（绿账号 1 / 青账号 2）。点击打开面板，顶部可切换两个 tab：
 
-- **Cursor**：Auto / API / On-demand 三个用量进度条、Reset 时间、24h / 7d / 30d token 图表和最近用量。
+- **Cursor**：支持最多两个账号；Auto / API / On-demand 用量进度条、Reset 时间、24h / 7d / 30d token 图表和最近用量。可通过配置目录或本机扫描导入第二个 Cursor 登录态。
 - **DeepSeek**：账户余额、**By model** 汇总，以及 24h / 7d / 30d 的 token 柱状图与按小时 / 天拆分的用量列表。用量历史来自 `platform.deepseek.com` 的账号维度接口，需要手动复制一次网页登录 token（或粘 DevTools 的 **Copy as cURL**）；余额来自 `/user/balance`（API key）。不含对话功能。
 
 Cursor 数据协议与 [m5stack-cardputer-sparks](https://github.com/KyleBing/m5stack-cardputer-sparks) 的 Cursor App 相同（非官方 `cursor.com` 仪表盘接口，可能变更）。
 
 ## 菜单栏显示
 
-菜单栏图标有两种形态，可在面板设置区勾选 **Usage bars** 切换：
+菜单栏图标形态：
 
 | 形态 | 说明 |
 |------|------|
-| 圆环（默认） | 绿色扇形 + 居中数字，表示 Auto 剩余百分比（`100 - autoPercentUsed`）；未取到数据时显示 `--` |
-| 三根用量柱 | 左绿 **Auto**、中蓝 **API**、右橙 **On-demand**，宽度 27×18，比圆环略宽 |
+| 单圆环（默认） | 绿色扇形 + 居中数字，表示 Auto 剩余百分比（`100 - autoPercentUsed`）；未取到数据时显示 `--` |
+| 双扇形 | 同时配置账号 1 / 账号 2 时自动启用：左绿右青两个 Auto 剩余扇形 |
+| 三根用量柱 | 单账号时可在设置区勾选 **Usage bars**：左绿 **Auto**、中蓝 **API**、右橙 **On-demand**，宽度 27×18 |
 
 三根柱都是「淡色整柱为轨道，实色从底部向上填充剩余比例」：
 
@@ -48,9 +49,11 @@ open build/Build/Products/Debug/CursorStatusBar.app
 
 ## Token
 
-本机已安装并登录 Cursor 时，启动会自动从 `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` 读取 `cursorAuth/accessToken`。也可在面板点 **从 Cursor 获取**。
+本机已安装并登录 Cursor 时，启动会自动从 `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` 读取 `cursorAuth/accessToken`。也可在面板点 **Import from Cursor**。
 
-仍可手动粘贴：浏览器登录 [cursor.com](https://cursor.com)，Cookies 里复制 `WorkosCursorSessionToken`（JWT，或 `userId::jwt`），点 **保存**。只写入本机 Keychain。
+第二个账号：在设置区切到 **Account 2**，填写或 **Browse** 选择另一个 Cursor 配置目录（即 `--user-data-dir`，例如 `~/cursor-kylebing`），或点 **Scan** 扫描本机 `state.vscdb` 后点选导入；再 **Import from Cursor** / **Save**。双账号就绪后菜单栏显示两个扇形。
+
+仍可手动粘贴：浏览器登录 [cursor.com](https://cursor.com)，Cookies 里复制 `WorkosCursorSessionToken`（JWT，或 `userId::jwt`），点 **Save**。凭证写入本机 `Application Support` 文件。
 
 ### DeepSeek
 
@@ -81,7 +84,9 @@ DeepSeek tab 是只读用量面板，不含对话功能：
 | DeepSeek 的 Paste token | 手动粘贴平台登录 token（内置 **Copy script** 引导，也可粘 **Copy as cURL**） |
 | 右键菜单栏图标 | 退出 |
 | 24h / 7d / 30d | 查看对应区间 token 柱状图；右侧为该区间合计 |
-| 从 Cursor 获取 | 从本机 Cursor SQLite 导入 session token |
+| Account 1 / Account 2 | 设置区切换要编辑的账号；面板分段控件切换图表与最近用量 |
+| Browse / Scan | 指定配置目录，或扫描本机 Cursor 安装后一键导入 |
+| Import from Cursor | 从对应配置目录的 SQLite 导入 session token |
 | 刷新 | 重新拉取摘要、列表和当前图表 |
 | 登录时打开 | 开机随用户登录启动 |
 | 语言 | 跟随系统 / English / 简体中文，选择后点 **Relaunch** 重启生效 |

@@ -142,17 +142,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     func updateStatusItem() {
-        let usage = store.usage
-        let extra = store.showExtraRings
-        // 三柱比圆环宽，占位跟着图标走
-        let iconWidth = extra ? StatusRingImage.barIconSize.width : StatusRingImage.pieIconSize.width
+        let dual = store.showsDualPies
+        let extra = store.showExtraRings && !dual
+        let primary = store.primaryUsage
+        let secondary = store.secondaryUsage
+        // 双扇形 / 三柱比单环宽，占位跟着图标走
+        let iconWidth: CGFloat
+        if dual {
+            iconWidth = StatusRingImage.dualPieIconSize.width
+        } else if extra {
+            iconWidth = StatusRingImage.barIconSize.width
+        } else {
+            iconWidth = StatusRingImage.pieIconSize.width
+        }
         statusItem?.length = iconWidth + 2
         // 融合套餐没有 Auto/API 拆分，中间 API 柱不画，避免一直满格
-        let showApi = extra && usage?.planKind != .unified
+        let showApi = extra && primary?.planKind != .unified
+        let tip: String
+        if dual {
+            let a = store.primaryEmail ?? CursorAccountSlot.primary.title
+            let b = store.secondaryEmail ?? CursorAccountSlot.secondary.title
+            tip = "\(a) · \(b)"
+        } else {
+            tip = "Cursor / DeepSeek usage"
+        }
+        statusItem?.button?.toolTip = tip
         statusItem?.button?.image = StatusRingImage.make(
-            autoPercent: usage.map(\.autoRemaining),
-            apiPercent: showApi ? usage.map(\.apiRemaining) : nil,
-            ondPercent: extra ? usage?.ondRemaining : nil,
+            autoPercent: primary.map(\.autoRemaining),
+            apiPercent: showApi ? primary.map(\.apiRemaining) : nil,
+            ondPercent: extra ? primary?.ondRemaining : nil,
+            secondaryAutoPercent: secondary.map(\.autoRemaining),
+            showDualPies: dual,
             showExtraRings: extra
         )
         statusItem?.button?.title = ""

@@ -1,5 +1,42 @@
 import Foundation
 
+// 最多两个 Cursor 账号：主号 / 副号
+enum CursorAccountSlot: String, CaseIterable, Identifiable {
+    case primary
+    case secondary
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .primary: return String(localized: "Account 1")
+        case .secondary: return String(localized: "Account 2")
+        }
+    }
+
+    // TokenStore / credentials.json 里的 key
+    var tokenAccount: String {
+        switch self {
+        case .primary: return "cursor.token"
+        case .secondary: return "cursor.token.2"
+        }
+    }
+
+    var configDirAccount: String {
+        switch self {
+        case .primary: return "cursor.configDir"
+        case .secondary: return "cursor.configDir.2"
+        }
+    }
+
+    var emailAccount: String {
+        switch self {
+        case .primary: return "cursor.email"
+        case .secondary: return "cursor.email.2"
+        }
+    }
+}
+
 // 旧套餐拆 Auto/API；融合套餐只有总用量百分比
 enum CursorPlanKind: String, Equatable {
     case classic

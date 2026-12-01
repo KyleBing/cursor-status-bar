@@ -29,6 +29,17 @@ enum CursorLocalToken {
         var token: String
         var email: String?
         var membershipType: String?
+        var databaseURL: URL
+        var configRoot: URL
+    }
+
+    // 扫描到的安装目录（未必已登录）
+    struct DiscoveredInstall: Identifiable, Equatable {
+        var id: String { databaseURL.path }
+        var databaseURL: URL
+        var configRoot: URL
+        var email: String?
+        var hasToken: Bool
     }
 
     // Cursor 桌面端默认安装路径
@@ -45,25 +56,228 @@ enum CursorLocalToken {
 
     static var isCursorInstalled: Bool {
         FileManager.default.fileExists(atPath: appPath)
-            || FileManager.default.fileExists(atPath: dbURL.path)
+            || FileManager.default.fileExists(atPath: defaultDatabaseURL.path)
     }
 
-    static var dbURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Cursor/User/globalStorage/state.vscdb")
+    static var defaultDatabaseURL: URL {
+        defaultConfigRoot
+            .appendingPathComponent("User/globalStorage/state.vscdb")
     }
+
+    static var defaultConfigRoot: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/Cursor")
+    }
+
+    // 兼容旧调用名
+    static var dbURL: URL { defaultDatabaseURL }
 
     // SQLite 复制绑定字符串，避免 Swift 临时 CString 在 step 前被释放
     private static let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
-    // 从本机 Cursor state.vscdb 读取 accessToken（只读；优先 immutable 避开 WAL 锁）
-    static func readAccessToken() -> Result<String, ImportError> {
-        guard isCursorInstalled else { return .failure(.cursorNotInstalled) }
-        let path = dbURL.path
-        guard FileManager.default.fileExists(atPath: path) else { return .failure(.dbMissing) }
+    // MARK: - Public reads
 
+    static func readAccessToken() -> Result<String, ImportError> {
+        readAccessToken(databaseURL: defaultDatabaseURL)
+    }
+
+    static func readAccessToken(configPath: String) -> Result<String, ImportError> {
+        guard let db = resolveDatabaseURL(from: configPath) else { return .failure(.dbMissing) }
+        return readAccessToken(databaseURL: db)
+    }
+
+    static func readAccessToken(databaseURL: URL) -> Result<String, ImportError> {
+        switch readLocalProfile(databaseURL: databaseURL) {
+        case .success(let profile): return .success(profile.token)
+        case .failure(let err): return .failure(err)
+        }
+    }
+
+    static func readLocalProfile(configPath: String? = nil) -> Result<LocalProfile, ImportError> {
+        let db: URL
+        if let configPath, let resolved = resolveDatabaseURL(from: configPath) {
+            db = resolved
+        } else {
+            db = defaultDatabaseURL
+        }
+        return readLocalProfile(databaseURL: db)
+    }
+
+    static func readLocalProfile(databaseURL: URL) -> Result<LocalProfile, ImportError> {
+        let path = databaseURL.path
+        guard FileManager.default.fileExists(atPath: path) else {
+            // 默认路径不存在时，当作未安装；自定义路径则报缺库
+            if databaseURL.standardizedFileURL == defaultDatabaseURL.standardizedFileURL {
+                return .failure(FileManager.default.fileExists(atPath: appPath) ? .dbMissing : .cursorNotInstalled)
+            }
+            return .failure(.dbMissing)
+        }
+
+        guard let values = readItemValues(
+            databaseURL: databaseURL,
+            keys: [tokenKey, emailKey, membershipKey]
+        ) else {
+            return .failure(.openFailed)
+        }
+
+        guard var token = values[tokenKey]?.trimmingCharacters(in: .whitespacesAndNewlines), !token.isEmpty else {
+            return .failure(.tokenMissing)
+        }
+        if token.hasPrefix("\""), token.hasSuffix("\""), token.count >= 2 {
+            token = String(token.dropFirst().dropLast())
+        }
+        switch unwrapStored(token) {
+        case .success(let plain):
+            let email = cleanOptional(values[emailKey])
+            let membership = cleanOptional(values[membershipKey])
+            return .success(LocalProfile(
+                token: plain,
+                email: email,
+                membershipType: membership,
+                databaseURL: databaseURL,
+                configRoot: configRoot(for: databaseURL)
+            ))
+        case .failure(let err):
+            return .failure(err)
+        }
+    }
+
+    // 把用户填的路径归一成 state.vscdb：支持配置根、User、globalStorage、db 文件本身
+    static func resolveDatabaseURL(from raw: String) -> URL? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let expanded = (trimmed as NSString).expandingTildeInPath
+        var url = URL(fileURLWithPath: expanded)
+        var isDir: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
+
+        if exists, !isDir.boolValue {
+            return url.pathExtension.lowercased() == "vscdb" ? url : nil
+        }
+
+        // 目录：逐级探测常见布局
+        let candidates = [
+            url.appendingPathComponent("User/globalStorage/state.vscdb"),
+            url.appendingPathComponent("globalStorage/state.vscdb"),
+            url.appendingPathComponent("state.vscdb"),
+        ]
+        for candidate in candidates where FileManager.default.fileExists(atPath: candidate.path) {
+            return candidate
+        }
+        return nil
+    }
+
+    static func configRoot(for databaseURL: URL) -> URL {
+        // .../User/globalStorage/state.vscdb → 上三级
+        databaseURL
+            .deletingLastPathComponent() // globalStorage
+            .deletingLastPathComponent() // User
+            .deletingLastPathComponent() // config root
+    }
+
+    // MARK: - Discovery
+
+    // 全机常见位置 + Spotlight：找带 User/globalStorage/state.vscdb 的 Cursor 配置
+    static func discoverInstalls() -> [DiscoveredInstall] {
+        var found: [URL] = []
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser
+
+        found.append(defaultDatabaseURL)
+
+        let support = home.appendingPathComponent("Library/Application Support")
+        if let kids = try? fm.contentsOfDirectory(at: support, includingPropertiesForKeys: [.isDirectoryKey]) {
+            for kid in kids {
+                let name = kid.lastPathComponent.lowercased()
+                guard name.contains("cursor") else { continue }
+                let db = kid.appendingPathComponent("User/globalStorage/state.vscdb")
+                found.append(db)
+            }
+        }
+
+        // Spotlight：覆盖自定义 --user-data-dir（家目录内）
+        found.append(contentsOf: spotlightDatabases())
+
+        var unique: [URL] = []
+        var seen = Set<String>()
+        for url in found {
+            let key = url.standardizedFileURL.path
+            guard !seen.contains(key) else { continue }
+            guard fm.fileExists(atPath: url.path) else { continue }
+            seen.insert(key)
+            unique.append(url.standardizedFileURL)
+        }
+
+        return unique.compactMap { db in
+            let values = readItemValues(databaseURL: db, keys: [tokenKey, emailKey])
+            let rawToken = values?[tokenKey]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let hasToken: Bool
+            if let rawToken, !rawToken.isEmpty {
+                hasToken = true
+            } else {
+                hasToken = false
+            }
+            return DiscoveredInstall(
+                databaseURL: db,
+                configRoot: configRoot(for: db),
+                email: cleanOptional(values?[emailKey]),
+                hasToken: hasToken
+            )
+        }
+        .sorted { a, b in
+            // 默认目录优先，其次有邮箱 / 有 token
+            let aDefault = a.databaseURL.path == defaultDatabaseURL.path
+            let bDefault = b.databaseURL.path == defaultDatabaseURL.path
+            if aDefault != bDefault { return aDefault && !bDefault }
+            if a.hasToken != b.hasToken { return a.hasToken && !b.hasToken }
+            return (a.email ?? a.configRoot.path) < (b.email ?? b.configRoot.path)
+        }
+    }
+
+    private static func spotlightDatabases() -> [URL] {
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/usr/bin/mdfind")
+        proc.arguments = [
+            "kMDItemFSName == 'state.vscdb'",
+            "-onlyin",
+            FileManager.default.homeDirectoryForCurrentUser.path
+        ]
+        let out = Pipe()
+        proc.standardOutput = out
+        proc.standardError = Pipe()
+        do {
+            try proc.run()
+            proc.waitUntilExit()
+        } catch {
+            return []
+        }
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        let text = String(data: data, encoding: .utf8) ?? ""
+        return text
+            .split(whereSeparator: \.isNewline)
+            .map { URL(fileURLWithPath: String($0)) }
+            .filter { url in
+                url.deletingLastPathComponent().lastPathComponent == "globalStorage"
+                    && url.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent == "User"
+            }
+    }
+
+    // 明文 JWT/token 原样返回；cursor-safe-storage:v1: 密文用 Keychain 解封
+    static func unwrapStored(_ value: String) -> Result<String, ImportError> {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix(sealedPrefix) else { return .success(trimmed) }
+        guard let password = safeStoragePassword() else { return .failure(.keychainRefused) }
+        guard let plain = decryptSafeStorage(trimmed, password: password), !plain.isEmpty else {
+            return .failure(.decryptFailed)
+        }
+        return .success(plain)
+    }
+
+    // MARK: - SQLite helpers
+
+    private static func readItemValues(databaseURL: URL, keys: [String]) -> [String: String]? {
         var db: OpaquePointer?
-        // immutable 优先：Cursor 运行时 WAL 占用也不会挡住只读快照
+        let path = databaseURL.path
         let encoded = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
         let openAttempts: [(String, Int32)] = [
             ("file://\(encoded)?mode=ro&immutable=1", SQLITE_OPEN_READONLY | SQLITE_OPEN_URI),
@@ -79,41 +293,31 @@ enum CursorLocalToken {
             if let db { sqlite3_close(db) }
             db = nil
         }
-        guard opened, let db else { return .failure(.openFailed) }
+        guard opened, let db else { return nil }
         defer { sqlite3_close(db) }
 
         let sql = "SELECT value FROM ItemTable WHERE key = ? LIMIT 1"
-        var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else {
-            return .failure(.openFailed)
+        var result: [String: String] = [:]
+        for key in keys {
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else { continue }
+            defer { sqlite3_finalize(stmt) }
+            sqlite3_bind_text(stmt, 1, key, -1, sqliteTransient)
+            guard sqlite3_step(stmt) == SQLITE_ROW else { continue }
+            if let text = columnText(stmt, 0) {
+                result[key] = text
+            }
         }
-        defer { sqlite3_finalize(stmt) }
-
-        sqlite3_bind_text(stmt, 1, tokenKey, -1, sqliteTransient)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return .failure(.tokenMissing) }
-
-        // TEXT 或 UTF-16LE BLOB（无 BOM）都能读
-        guard let raw = columnText(stmt, 0) else { return .failure(.tokenMissing) }
-        var token = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if token.hasPrefix("\""), token.hasSuffix("\""), token.count >= 2 {
-            token = String(token.dropFirst().dropLast())
-        }
-        guard !token.isEmpty else { return .failure(.tokenMissing) }
-        return unwrapStored(token)
+        return result
     }
 
-    // 明文 JWT/token 原样返回；cursor-safe-storage:v1: 密文用 Keychain 解封
-    static func unwrapStored(_ value: String) -> Result<String, ImportError> {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.hasPrefix(sealedPrefix) else { return .success(trimmed) }
-        guard let password = safeStoragePassword() else { return .failure(.keychainRefused) }
-        guard let plain = decryptSafeStorage(trimmed, password: password), !plain.isEmpty else {
-            return .failure(.decryptFailed)
+    private static func cleanOptional(_ value: String?) -> String? {
+        guard var s = value?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return nil }
+        if s.hasPrefix("\""), s.hasSuffix("\""), s.count >= 2 {
+            s = String(s.dropFirst().dropLast())
         }
-        return .success(plain)
+        return s.isEmpty ? nil : s
     }
-
-    // MARK: - SQLite column
 
     private static func columnText(_ stmt: OpaquePointer?, _ index: Int32) -> String? {
         let type = sqlite3_column_type(stmt, index)
