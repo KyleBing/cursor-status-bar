@@ -5,14 +5,14 @@ import ServiceManagement
 
 // 面板顶部的一级 tab
 enum PopoverTab: String, CaseIterable, Identifiable {
-    case cursor
+    case grokBuild
     case deepSeek
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .cursor: return "Grok Build"
+        case .grokBuild: return "Grok Build"
         case .deepSeek: return "DeepSeek"
         }
     }
@@ -24,7 +24,7 @@ struct PopoverView: View {
     var maxPanelHeight: CGFloat = 700
     var onContentHeight: (CGFloat) -> Void = { _ in }
     // 记住上次停留的 tab，下次打开面板保持选择
-    @AppStorage("selectedPopoverTab") private var selectedTab: PopoverTab = .cursor
+    @AppStorage("selectedPopoverTab") private var selectedTab: PopoverTab = .grokBuild
     // 账号设置默认折叠，展开状态记住
     @AppStorage("grokAccountsExpanded") private var accountsExpanded = false
     @State private var tokenDraft = ""
@@ -33,8 +33,8 @@ struct PopoverView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var tokenCopiedHint = false
     // 设置区正在编辑的账号（可与面板选中账号同步）
-    @State private var settingsSlot: CursorAccountSlot = .primary
-    @State private var discovered: [CursorLocalToken.DiscoveredInstall] = []
+    @State private var settingsSlot: GrokBuildAccountSlot = .primary
+    @State private var discovered: [GrokBuildLocalToken.DiscoveredInstall] = []
     @State private var isScanning = false
     // 界面语言：改动后要重启才生效，所以单独记一个待重启标记
     @State private var language = AppLanguage.current
@@ -44,8 +44,8 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 8) {
             tabPicker
             switch selectedTab {
-            case .cursor:
-                cursorTab
+            case .grokBuild:
+                grokBuildTab
             case .deepSeek:
                 DeepSeekView()
             }
@@ -67,6 +67,10 @@ struct PopoverView: View {
             }
         )
         .task {
+            // 旧版 tab 原始值是 cursor，迁到 grokBuild
+            if UserDefaults.standard.string(forKey: "selectedPopoverTab") == "cursor" {
+                selectedTab = .grokBuild
+            }
             settingsSlot = store.activeSlot
             loadDrafts(for: settingsSlot)
             await store.refreshDetails()
@@ -77,7 +81,7 @@ struct PopoverView: View {
         }
     }
 
-    private func loadDrafts(for slot: CursorAccountSlot) {
+    private func loadDrafts(for slot: GrokBuildAccountSlot) {
         tokenDraft = TokenStore.load(slot: slot) ?? ""
         configDirDraft = store.configDir(for: slot)
     }
@@ -104,8 +108,8 @@ struct PopoverView: View {
         }
     }
 
-    // Grok Build（原 Cursor）面板：进度条与设置，不再展示柱状图 / 最近用量
-    private var cursorTab: some View {
+    // Grok Build 面板：进度条与设置，不再展示柱状图 / 最近用量
+    private var grokBuildTab: some View {
         VStack(alignment: .leading, spacing: 10) {
             summary
             if store.hasSecondaryAccount {
@@ -118,7 +122,7 @@ struct PopoverView: View {
 
     private var accountPicker: some View {
         Picker("account", selection: $store.activeSlot) {
-            ForEach(CursorAccountSlot.allCases) { slot in
+            ForEach(GrokBuildAccountSlot.allCases) { slot in
                 Text(accountPickerTitle(slot)).tag(slot)
             }
         }
@@ -126,7 +130,7 @@ struct PopoverView: View {
         .labelsHidden()
     }
 
-    private func accountPickerTitle(_ slot: CursorAccountSlot) -> String {
+    private func accountPickerTitle(_ slot: GrokBuildAccountSlot) -> String {
         if let email = store.email(for: slot), !email.isEmpty {
             let short = email.split(separator: "@").first.map(String.init) ?? email
             return short
@@ -218,7 +222,7 @@ struct PopoverView: View {
     // 双账号总览：绿 / 青对应菜单栏两个扇形
     private var dualAccountOverview: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ForEach(CursorAccountSlot.allCases) { slot in
+            ForEach(GrokBuildAccountSlot.allCases) { slot in
                 let selected = store.activeSlot == slot
                 HStack(spacing: 8) {
                     Circle()
@@ -258,9 +262,9 @@ struct PopoverView: View {
         return formatter.localizedString(for: date, relativeTo: now)
     }
 
-    // Bundle 短版本，例如 1.07
+    // Bundle 短版本，例如 1.08
     private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.07"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.08"
     }
 
     private var githubURL: URL {
@@ -339,7 +343,7 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Picker("settings account", selection: $settingsSlot) {
-                    ForEach(CursorAccountSlot.allCases) { slot in
+                    ForEach(GrokBuildAccountSlot.allCases) { slot in
                         Text(slot.title).tag(slot)
                     }
                 }
@@ -530,7 +534,7 @@ struct PopoverView: View {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.directoryURL = URL(fileURLWithPath: configDirDraft.isEmpty
-            ? CursorLocalToken.defaultConfigRoot.path
+            ? GrokBuildLocalToken.defaultConfigRoot.path
             : (configDirDraft as NSString).expandingTildeInPath)
         panel.message = String(localized: "Choose a Grok Build config directory (user-data-dir)")
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -542,7 +546,7 @@ struct PopoverView: View {
         isScanning = true
         discovered = []
         Task.detached(priority: .userInitiated) {
-            let found = CursorLocalToken.discoverInstalls()
+            let found = GrokBuildLocalToken.discoverInstalls()
             await MainActor.run {
                 discovered = found
                 isScanning = false

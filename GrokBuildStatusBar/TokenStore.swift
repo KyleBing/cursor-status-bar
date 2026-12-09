@@ -2,8 +2,10 @@ import Foundation
 import Security
 
 enum TokenStore {
-    private static let service = "com.kylebing.CursorStatusBar"
-    // DeepSeek API key 与 Cursor token 分开存放
+    // 凭证目录；旧版 com.kylebing.CursorStatusBar 会在首次读取时迁过来
+    private static let service = "com.kylebing.GrokBuildStatusBar"
+    private static let legacyService = "com.kylebing.CursorStatusBar"
+    // DeepSeek API key 与 Grok Build token 分开存放
     private static let deepSeekAccount = "deepseek.apiKey"
     // DeepSeek 开放平台网页登录 token（读平台用量接口用，不是 API key）
     private static let deepSeekPlatformAccount = "deepseek.platformToken"
@@ -11,7 +13,7 @@ enum TokenStore {
     private static let deepSeekPlatformCookieAccount = "deepseek.platformCookie"
 
     private static let allAccounts: [String] = {
-        var list = CursorAccountSlot.allCases.flatMap {
+        var list = GrokBuildAccountSlot.allCases.flatMap {
             [$0.tokenAccount, $0.configDirAccount, $0.emailAccount]
         }
         list.append(contentsOf: [
@@ -25,7 +27,7 @@ enum TokenStore {
     // 进程内缓存，避免重复读盘
     private static var memory: [String: String]?
 
-    // MARK: - Cursor primary（兼容旧 API）
+    // MARK: - 主账号（兼容旧 API）
 
     static func load() -> String? {
         load(slot: .primary)
@@ -39,42 +41,42 @@ enum TokenStore {
         delete(slot: .primary)
     }
 
-    // MARK: - Cursor slots
+    // MARK: - 账号槽位
 
-    static func load(slot: CursorAccountSlot) -> String? {
+    static func load(slot: GrokBuildAccountSlot) -> String? {
         load(forAccount: slot.tokenAccount)
     }
 
-    static func save(_ token: String, slot: CursorAccountSlot) {
+    static func save(_ token: String, slot: GrokBuildAccountSlot) {
         save(token, forAccount: slot.tokenAccount)
     }
 
-    static func delete(slot: CursorAccountSlot) {
+    static func delete(slot: GrokBuildAccountSlot) {
         delete(forAccount: slot.tokenAccount)
         delete(forAccount: slot.emailAccount)
     }
 
-    static func loadConfigDir(slot: CursorAccountSlot) -> String? {
+    static func loadConfigDir(slot: GrokBuildAccountSlot) -> String? {
         load(forAccount: slot.configDirAccount)
     }
 
-    static func saveConfigDir(_ path: String, slot: CursorAccountSlot) {
+    static func saveConfigDir(_ path: String, slot: GrokBuildAccountSlot) {
         save(path, forAccount: slot.configDirAccount)
     }
 
-    static func deleteConfigDir(slot: CursorAccountSlot) {
+    static func deleteConfigDir(slot: GrokBuildAccountSlot) {
         delete(forAccount: slot.configDirAccount)
     }
 
-    static func loadEmail(slot: CursorAccountSlot) -> String? {
+    static func loadEmail(slot: GrokBuildAccountSlot) -> String? {
         load(forAccount: slot.emailAccount)
     }
 
-    static func saveEmail(_ email: String, slot: CursorAccountSlot) {
+    static func saveEmail(_ email: String, slot: GrokBuildAccountSlot) {
         save(email, forAccount: slot.emailAccount)
     }
 
-    static func deleteEmail(slot: CursorAccountSlot) {
+    static func deleteEmail(slot: GrokBuildAccountSlot) {
         delete(forAccount: slot.emailAccount)
     }
 
@@ -172,7 +174,23 @@ enum TokenStore {
     }
 
     private static func readFile() -> [String: String]? {
-        let url = credentialsURL
+        // 优先新目录；没有则从旧 CursorStatusBar 凭证目录迁一次
+        if let values = readCredentials(at: credentialsURL) {
+            return values
+        }
+        let legacyURL = legacySupportDirectory.appendingPathComponent("credentials.json")
+        guard let legacy = readCredentials(at: legacyURL), !legacy.isEmpty else { return nil }
+        writeFile(legacy)
+        return legacy
+    }
+
+    private static var legacySupportDirectory: URL {
+        let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+        return root.appendingPathComponent(legacyService, isDirectory: true)
+    }
+
+    private static func readCredentials(at url: URL) -> [String: String]? {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         guard let data = try? Data(contentsOf: url),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]

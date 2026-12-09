@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 @main
-enum CursorStatusBarMain {
+enum GrokBuildStatusBarMain {
     static func main() {
         terminateOtherInstances()
         let app = NSApplication.shared
@@ -18,9 +18,12 @@ enum CursorStatusBarMain {
     private static func terminateOtherInstances() {
         let me = ProcessInfo.processInfo.processIdentifier
         let bundle = Bundle.main.bundleIdentifier
+        // 同时清掉旧名 CursorStatusBar / 旧 bundle，避免升级后双开
         let apps = NSWorkspace.shared.runningApplications.filter { app in
             app.processIdentifier != me && (
                 (bundle != nil && app.bundleIdentifier == bundle) ||
+                app.bundleIdentifier == "com.kylebing.CursorUsageBar" ||
+                app.localizedName == "GrokBuildStatusBar" ||
                 app.localizedName == "CursorStatusBar"
             )
         }
@@ -126,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.autosaveName = "CursorUsageBarStatusItem"
+        item.autosaveName = "GrokBuildUsageBarStatusItem"
         item.isVisible = true
         if let button = item.button {
             button.imagePosition = .imageOnly
@@ -160,8 +163,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let showApi = extra && primary?.planKind != .unified
         let tip: String
         if dual {
-            let a = store.primaryEmail ?? CursorAccountSlot.primary.title
-            let b = store.secondaryEmail ?? CursorAccountSlot.secondary.title
+            let a = store.primaryEmail ?? GrokBuildAccountSlot.primary.title
+            let b = store.secondaryEmail ?? GrokBuildAccountSlot.secondary.title
             tip = "\(a) · \(b)"
         } else {
             tip = "Grok Build / DeepSeek usage"

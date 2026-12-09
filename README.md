@@ -1,15 +1,15 @@
-# Cursor Status Bar
+# Grok Build Status Bar
 
 <img width="564" height="402" alt="Screenshot 2026-12-09 at 11 43 25" src="https://github.com/user-attachments/assets/3901cd38-70bb-4dc2-b641-feadc7ca4c3c" />
 <img width="600" height="647" alt="Screenshot 2026-12-09 at 11 43 36" src="https://github.com/user-attachments/assets/24cf5f31-44ce-4da1-93e4-ece19a037620" />
 
 
-macOS 菜单栏应用：默认用圆环显示 Grok Build（原 Cursor）**Auto 剩余百分比**，也可切换成三根用量柱（Auto / API / On-demand）。配置两个账号后，菜单栏并排显示两个扇形（绿账号 1 / 青账号 2）。点击打开面板，顶部可切换两个 tab：
+macOS 菜单栏应用：默认用圆环显示 Grok Build **Auto 剩余百分比**，也可切换成三根用量柱（Auto / API / On-demand）。配置两个账号后，菜单栏并排显示两个扇形（绿账号 1 / 青账号 2）。点击打开面板，顶部可切换两个 tab：
 
-- **Grok Build**：支持最多两个账号；Auto / API / On-demand 用量进度条与 Reset 时间。可通过配置目录或本机扫描导入第二个登录态。
+- **Grok Build**：支持最多两个账号；Auto / API / On-demand 用量进度条与 Reset 时间。可通过配置目录或本机扫描导入第二个登录态。账号设置默认折叠。
 - **DeepSeek**：账户余额、**By model** 汇总，以及 24h / 7d / 30d 的 token 柱状图与按小时 / 天拆分的用量列表。用量历史来自 `platform.deepseek.com` 的账号维度接口，需要手动复制一次网页登录 token（或粘 DevTools 的 **Copy as cURL**）；余额来自 `/user/balance`（API key）。不含对话功能。
 
-Grok Build 数据协议与 [m5stack-cardputer-sparks](https://github.com/KyleBing/m5stack-cardputer-sparks) 的 Cursor App 相同（非官方仪表盘接口，可能变更）。本机配置目录仍可能是 `Application Support/Cursor`。
+Grok Build 用量数据来自非官方仪表盘接口（可能变更），协议与 [m5stack-cardputer-sparks](https://github.com/KyleBing/m5stack-cardputer-sparks) 中的同类面板一致。本机桌面端配置目录在过渡期仍可能是 `~/Library/Application Support/Cursor`。
 
 ## 菜单栏显示
 
@@ -31,27 +31,27 @@ Grok Build 数据协议与 [m5stack-cardputer-sparks](https://github.com/KyleBin
 ## 运行
 
 ```bash
-open CursorStatusBar.xcodeproj
+open GrokBuildStatusBar.xcodeproj
 ```
 
-Xcode 选择 scheme **CursorStatusBar** 后 Run。应用不出现在 Dock，只在菜单栏显示图标。
+Xcode 选择 scheme **GrokBuildStatusBar** 后 Run。应用不出现在 Dock，只在菜单栏显示图标。
 
 或命令行：
 
 ```bash
-xcodebuild -scheme CursorStatusBar -configuration Debug -derivedDataPath build
-open build/Build/Products/Debug/CursorStatusBar.app
+xcodebuild -scheme GrokBuildStatusBar -configuration Debug -derivedDataPath build
+open build/Build/Products/Debug/GrokBuildStatusBar.app
 ```
 
 **macOS 26**：打开 **系统设置 → 菜单栏**，在「允许在菜单栏中显示」里打开本应用。建议用 Finder 双击 `.app`（从 Grok Build / Xcode 直接 Run，系统可能把图标记到宿主应用名下并隐藏）。
 
 ## Token
 
-本机已安装并登录 Grok Build（桌面端路径仍可能是 `/Applications/Cursor.app`）时，启动会自动从 `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` 读取 `cursorAuth/accessToken`。也可在面板点 **Import from Grok Build**。
+本机已安装并登录 Grok Build 时，启动会自动从默认配置目录的 `User/globalStorage/state.vscdb` 读取 `cursorAuth/accessToken`（过渡期路径多为 `~/Library/Application Support/Cursor/...`，桌面端二进制也可能仍是 `/Applications/Cursor.app`）。也可在面板点 **Import from Grok Build**。
 
-第二个账号：在设置区切到 **Account 2**，填写或 **Browse** 选择另一个配置目录（即 `--user-data-dir`，例如 `~/GrokBuild-kylebing`），或点 **Scan** 扫描本机 `state.vscdb` 后点选导入；再 **Import from Grok Build** / **Save**。双账号就绪后菜单栏显示两个扇形。
+第二个账号：展开 **Accounts**，切到 **Account 2**，填写或 **Browse** 选择另一个配置目录（即 `--user-data-dir`，例如 `~/GrokBuild-kylebing`），或点 **Scan** 扫描本机 `state.vscdb` 后点选导入；再 **Import from Grok Build** / **Save**。双账号就绪后菜单栏显示两个扇形。
 
-仍可手动粘贴：浏览器登录 [grok.com](https://grok.com) / [cursor.com](https://cursor.com)，Cookies 里复制 `WorkosCursorSessionToken`（JWT，或 `userId::jwt`），点 **Save**。凭证写入本机 `Application Support` 文件。
+仍可手动粘贴：浏览器登录 [grok.com](https://grok.com)（或仍可用的 [cursor.com](https://cursor.com) 会话页），Cookies 里复制 `WorkosCursorSessionToken`（JWT，或 `userId::jwt`），点 **Save**。凭证写入本机 `Application Support/com.kylebing.GrokBuildStatusBar`。
 
 ### DeepSeek
 
@@ -77,20 +77,21 @@ DeepSeek tab 是只读用量面板，不含对话功能：
 |------|------|
 | 左键菜单栏图标 | 打开面板 |
 | 顶部 Grok Build / DeepSeek | 切换面板 tab，选择会记住 |
-| Usage bars | 菜单栏在「Auto 圆环」与「三根用量柱」之间切换，默认关闭 |
+| 标题栏 ↻ | 刷新当前 tab 用量 |
+| Usage bars | 菜单栏在「Auto 圆环」与「三根用量柱」之间切换，默认关闭（在折叠的 Accounts 里） |
 | DeepSeek 的 24h / 7d / 30d | 查看该区间 token 柱状图、按小时 / 天拆分的列表与 By model 汇总 |
 | DeepSeek 的 Paste token | 手动粘贴平台登录 token（内置 **Copy script** 引导，也可粘 **Copy as cURL**） |
 | 右键菜单栏图标 | 退出 |
-| Account 1 / Account 2 | 设置区切换要编辑的账号；面板分段控件切换当前摘要账号 |
-| Browse / Scan | 指定配置目录，或扫描本机 Grok Build / Cursor 安装后一键导入 |
+| Account 1 / Account 2 | 展开 Accounts 后切换要编辑的账号；面板分段控件切换当前摘要账号 |
+| Browse / Scan | 指定配置目录，或扫描本机 Grok Build 安装后一键导入 |
 | Import from Grok Build | 从对应配置目录的 SQLite 导入 session token |
-| 刷新 | 重新拉取用量摘要 |
 | 登录时打开 | 开机随用户登录启动 |
 | 语言 | 跟随系统 / English / 简体中文，选择后点 **Relaunch** 重启生效 |
 
 - 菜单栏圆环：Auto 剩余百分比（`100 - autoPercentUsed`）。
 - 勾选 **Usage bars** 后，菜单栏改为三根柱：绿 Auto、蓝 API、橙 On-demand，柱子填充高度即剩余百分比，详见[菜单栏显示](#菜单栏显示)。
 - 周期用量每 60 秒刷新。
+- 剩余时长显示为 `1D 23:34:45`（不足一天则为 `23:34:45`），靠右深色。
 
 ## 要求
 
@@ -106,24 +107,24 @@ DeepSeek tab 是只读用量面板，不含对话功能：
 ./scripts/package.sh
 ```
 
-产物：`dist/CursorStatusBar-<version>.zip` 与 `dist/CursorStatusBar-<version>.dmg`。
+产物：`dist/GrokBuildStatusBar-<version>.zip` 与 `dist/GrokBuildStatusBar-<version>.dmg`。
 
 ## 发布
 
 推送 `v*` tag 会触发 GitHub Actions：在 `macos-latest` 上编译 Release，打包 zip / dmg，并创建 [GitHub Release](https://github.com/KyleBing/cursor-status-bar/releases) 上传产物。
 
 ```bash
-git tag v1.07
-git push origin v1.07
+git tag v1.08
+git push origin v1.08
 ```
 
-也可在 Actions 里手动跑 **Release** workflow，填已有 tag（例如 `v1.07`）。
+也可在 Actions 里手动跑 **Release** workflow，填已有 tag（例如 `v1.08`）。
 
 本地打包仍可用：
 
 ```bash
 ./scripts/package.sh
-# 产物在 dist/CursorStatusBar-<version>.zip / .dmg
+# 产物在 dist/GrokBuildStatusBar-<version>.zip / .dmg
 ```
 
 变更记录见 [CHANGELOG.md](CHANGELOG.md)。

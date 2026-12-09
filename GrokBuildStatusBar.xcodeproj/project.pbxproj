@@ -8,8 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		AA00000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000011 /* AppDelegate.swift */; };
-		AA00000000000000000002 /* CursorAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000012 /* CursorAPI.swift */; };
-		AA00000000000000000003 /* CursorCookie.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000013 /* CursorCookie.swift */; };
+		AA00000000000000000002 /* GrokBuildAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000012 /* GrokBuildAPI.swift */; };
+		AA00000000000000000003 /* GrokBuildCookie.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000013 /* GrokBuildCookie.swift */; };
 		AA00000000000000000004 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000014 /* Models.swift */; };
 		AA00000000000000000005 /* PopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000015 /* PopoverView.swift */; };
 		AA00000000000000000006 /* StatusRingImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000016 /* StatusRingImage.swift */; };
@@ -17,7 +17,7 @@
 		AA00000000000000000008 /* UsageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000018 /* UsageStore.swift */; };
 		AA0000000000000000000C /* StatusPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000001C /* StatusPanel.swift */; };
 		AA0000000000000000000D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000001D /* Assets.xcassets */; };
-		AA0000000000000000000E /* CursorLocalToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000001E /* CursorLocalToken.swift */; };
+		AA0000000000000000000E /* GrokBuildLocalToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000001E /* GrokBuildLocalToken.swift */; };
 		AA0000000000000000000F /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = AA0000000000000000001F /* libsqlite3.tbd */; };
 		AA00000000000000000023 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000022 /* Localizable.xcstrings */; };
 		AA00000000000000000038 /* DeepSeekAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000028 /* DeepSeekAPI.swift */; };
@@ -28,10 +28,10 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		AA00000000000000000010 /* CursorStatusBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CursorStatusBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA00000000000000000010 /* GrokBuildStatusBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GrokBuildStatusBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA00000000000000000011 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		AA00000000000000000012 /* CursorAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorAPI.swift; sourceTree = "<group>"; };
-		AA00000000000000000013 /* CursorCookie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorCookie.swift; sourceTree = "<group>"; };
+		AA00000000000000000012 /* GrokBuildAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokBuildAPI.swift; sourceTree = "<group>"; };
+		AA00000000000000000013 /* GrokBuildCookie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokBuildCookie.swift; sourceTree = "<group>"; };
 		AA00000000000000000014 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		AA00000000000000000015 /* PopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverView.swift; sourceTree = "<group>"; };
 		AA00000000000000000016 /* StatusRingImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusRingImage.swift; sourceTree = "<group>"; };
@@ -39,9 +39,9 @@
 		AA00000000000000000018 /* UsageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageStore.swift; sourceTree = "<group>"; };
 		AA0000000000000000001C /* StatusPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusPanel.swift; sourceTree = "<group>"; };
 		AA0000000000000000001A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		AA0000000000000000001B /* CursorStatusBar.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CursorStatusBar.entitlements; sourceTree = "<group>"; };
+		AA0000000000000000001B /* GrokBuildStatusBar.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GrokBuildStatusBar.entitlements; sourceTree = "<group>"; };
 		AA0000000000000000001D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		AA0000000000000000001E /* CursorLocalToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorLocalToken.swift; sourceTree = "<group>"; };
+		AA0000000000000000001E /* GrokBuildLocalToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokBuildLocalToken.swift; sourceTree = "<group>"; };
 		AA0000000000000000001F /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		AA00000000000000000022 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		AA00000000000000000028 /* DeepSeekAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekAPI.swift; sourceTree = "<group>"; };
@@ -66,18 +66,18 @@
 		AA00000000000000000030 = {
 			isa = PBXGroup;
 			children = (
-				AA00000000000000000031 /* CursorStatusBar */,
+				AA00000000000000000031 /* GrokBuildStatusBar */,
 				AA00000000000000000032 /* Products */,
 				AA00000000000000000033 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
-		AA00000000000000000031 /* CursorStatusBar */ = {
+		AA00000000000000000031 /* GrokBuildStatusBar */ = {
 			isa = PBXGroup;
 			children = (
 				AA00000000000000000011 /* AppDelegate.swift */,
-				AA00000000000000000012 /* CursorAPI.swift */,
-				AA00000000000000000013 /* CursorCookie.swift */,
+				AA00000000000000000012 /* GrokBuildAPI.swift */,
+				AA00000000000000000013 /* GrokBuildCookie.swift */,
 				AA00000000000000000028 /* DeepSeekAPI.swift */,
 				AA00000000000000000029 /* DeepSeekStore.swift */,
 				AA0000000000000000002A /* DeepSeekView.swift */,
@@ -88,20 +88,20 @@
 				AA00000000000000000016 /* StatusRingImage.swift */,
 				AA0000000000000000001C /* StatusPanel.swift */,
 				AA00000000000000000017 /* TokenStore.swift */,
-				AA0000000000000000001E /* CursorLocalToken.swift */,
+				AA0000000000000000001E /* GrokBuildLocalToken.swift */,
 				AA00000000000000000018 /* UsageStore.swift */,
 				AA0000000000000000001A /* Info.plist */,
-				AA0000000000000000001B /* CursorStatusBar.entitlements */,
+				AA0000000000000000001B /* GrokBuildStatusBar.entitlements */,
 				AA0000000000000000001D /* Assets.xcassets */,
 				AA00000000000000000022 /* Localizable.xcstrings */,
 			);
-			path = CursorStatusBar;
+			path = GrokBuildStatusBar;
 			sourceTree = "<group>";
 		};
 		AA00000000000000000032 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AA00000000000000000010 /* CursorStatusBar.app */,
+				AA00000000000000000010 /* GrokBuildStatusBar.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -117,9 +117,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		AA00000000000000000040 /* CursorStatusBar */ = {
+		AA00000000000000000040 /* GrokBuildStatusBar */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AA00000000000000000070 /* Build configuration list for PBXNativeTarget "CursorStatusBar" */;
+			buildConfigurationList = AA00000000000000000070 /* Build configuration list for PBXNativeTarget "GrokBuildStatusBar" */;
 			buildPhases = (
 				AA00000000000000000050 /* Sources */,
 				AA00000000000000000020 /* Frameworks */,
@@ -129,9 +129,9 @@
 			);
 			dependencies = (
 			);
-			name = CursorStatusBar;
-			productName = CursorStatusBar;
-			productReference = AA00000000000000000010 /* CursorStatusBar.app */;
+			name = GrokBuildStatusBar;
+			productName = GrokBuildStatusBar;
+			productReference = AA00000000000000000010 /* GrokBuildStatusBar.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -149,7 +149,7 @@
 					};
 				};
 			};
-			buildConfigurationList = AA00000000000000000090 /* Build configuration list for PBXProject "CursorStatusBar" */;
+			buildConfigurationList = AA00000000000000000090 /* Build configuration list for PBXProject "GrokBuildStatusBar" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -163,7 +163,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				AA00000000000000000040 /* CursorStatusBar */,
+				AA00000000000000000040 /* GrokBuildStatusBar */,
 			);
 		};
 /* End PBXProject section */
@@ -186,14 +186,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA00000000000000000001 /* AppDelegate.swift in Sources */,
-				AA00000000000000000002 /* CursorAPI.swift in Sources */,
-				AA00000000000000000003 /* CursorCookie.swift in Sources */,
+				AA00000000000000000002 /* GrokBuildAPI.swift in Sources */,
+				AA00000000000000000003 /* GrokBuildCookie.swift in Sources */,
 				AA00000000000000000004 /* Models.swift in Sources */,
 				AA00000000000000000005 /* PopoverView.swift in Sources */,
 				AA00000000000000000006 /* StatusRingImage.swift in Sources */,
 				AA00000000000000000007 /* TokenStore.swift in Sources */,
 				AA00000000000000000008 /* UsageStore.swift in Sources */,
-				AA0000000000000000000E /* CursorLocalToken.swift in Sources */,
+				AA0000000000000000000E /* GrokBuildLocalToken.swift in Sources */,
 				AA0000000000000000000C /* StatusPanel.swift in Sources */,
 				AA00000000000000000038 /* DeepSeekAPI.swift in Sources */,
 				AA00000000000000000039 /* DeepSeekStore.swift in Sources */,
@@ -244,22 +244,22 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = CursorStatusBar/CursorStatusBar.entitlements;
+				CODE_SIGN_ENTITLEMENTS = GrokBuildStatusBar/GrokBuildStatusBar.entitlements;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = CursorStatusBar/Info.plist;
+				INFOPLIST_FILE = GrokBuildStatusBar/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.07;
-				PRODUCT_BUNDLE_IDENTIFIER = com.kylebing.CursorUsageBar;
+				MARKETING_VERSION = 1.08;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kylebing.GrokBuildUsageBar;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -270,22 +270,22 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = CursorStatusBar/CursorStatusBar.entitlements;
+				CODE_SIGN_ENTITLEMENTS = GrokBuildStatusBar/GrokBuildStatusBar.entitlements;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = CursorStatusBar/Info.plist;
+				INFOPLIST_FILE = GrokBuildStatusBar/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.07;
-				PRODUCT_BUNDLE_IDENTIFIER = com.kylebing.CursorUsageBar;
+				MARKETING_VERSION = 1.08;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kylebing.GrokBuildUsageBar;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -295,7 +295,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		AA00000000000000000070 /* Build configuration list for PBXNativeTarget "CursorStatusBar" */ = {
+		AA00000000000000000070 /* Build configuration list for PBXNativeTarget "GrokBuildStatusBar" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AA000000000000000000B0 /* Debug */,
@@ -304,7 +304,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		AA00000000000000000090 /* Build configuration list for PBXProject "CursorStatusBar" */ = {
+		AA00000000000000000090 /* Build configuration list for PBXProject "GrokBuildStatusBar" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AA000000000000000000A0 /* Debug */,

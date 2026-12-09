@@ -1,17 +1,17 @@
 import Foundation
 
-// Cursor 鉴权：桌面端 accessToken 走 api2 Bearer；浏览器 WorkosCookie 走 cursor.com Cookie
-enum CursorAuth: Equatable {
+// Grok Build 鉴权：桌面端 accessToken 走 api2 Bearer；浏览器 WorkosCookie 走 cursor.com Cookie
+enum GrokBuildAuth: Equatable {
     case bearer(String)
     case cookie(String)
 }
 
-enum CursorCookie {
+enum GrokBuildCookie {
     // 解析用户粘贴 / 本地导入的 token，选 Bearer 或 Cookie
-    static func resolve(_ raw: String) -> CursorAuth? {
+    static func resolve(_ raw: String) -> GrokBuildAuth? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        // 密封串须先经 CursorLocalToken.unwrapStored，不能直接当凭证
+        // 密封串须先经 GrokBuildLocalToken.unwrapStored，不能直接当凭证
         guard !trimmed.hasPrefix("cursor-safe-storage:v1:") else { return nil }
 
         // 已是完整 Cookie 头
@@ -25,7 +25,7 @@ enum CursorCookie {
             return .cookie("WorkosCursorSessionToken=\(encoded)")
         }
 
-        // 本机 Cursor accessToken（含新格式）以及普通 JWT：优先 api2 Bearer
+        // 本机 accessToken（含新格式）以及普通 JWT：优先 api2 Bearer
         // 旧版 JWT 若需要 Cookie，可由 jwt 再拼；新 token 非 JWT，只能 Bearer
         return .bearer(trimmed)
     }

@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "AA00000000000000000040"
-               BuildableName = "CursorStatusBar.app"
-               BlueprintName = "CursorStatusBar"
-               ReferencedContainer = "container:CursorStatusBar.xcodeproj">
+               BuildableName = "GrokBuildStatusBar.app"
+               BlueprintName = "GrokBuildStatusBar"
+               ReferencedContainer = "container:GrokBuildStatusBar.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -45,9 +45,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "AA00000000000000000040"
-            BuildableName = "CursorStatusBar.app"
-            BlueprintName = "CursorStatusBar"
-            ReferencedContainer = "container:CursorStatusBar.xcodeproj">
+            BuildableName = "GrokBuildStatusBar.app"
+            BlueprintName = "GrokBuildStatusBar"
+            ReferencedContainer = "container:GrokBuildStatusBar.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -62,9 +62,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "AA00000000000000000040"
-            BuildableName = "CursorStatusBar.app"
-            BlueprintName = "CursorStatusBar"
-            ReferencedContainer = "container:CursorStatusBar.xcodeproj">
+            BuildableName = "GrokBuildStatusBar.app"
+            BlueprintName = "GrokBuildStatusBar"
+            ReferencedContainer = "container:GrokBuildStatusBar.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

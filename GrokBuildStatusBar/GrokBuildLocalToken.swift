@@ -3,9 +3,9 @@ import SQLite3
 import Security
 import CommonCrypto
 
-enum CursorLocalToken {
+enum GrokBuildLocalToken {
     enum ImportError: LocalizedError {
-        case cursorNotInstalled
+        case grokBuildNotInstalled
         case dbMissing
         case openFailed
         case tokenMissing
@@ -14,7 +14,7 @@ enum CursorLocalToken {
 
         var errorDescription: String? {
             switch self {
-            case .cursorNotInstalled: return String(localized: "Grok Build is not installed")
+            case .grokBuildNotInstalled: return String(localized: "Grok Build is not installed")
             case .dbMissing: return String(localized: "Grok Build local database not found")
             case .openFailed: return String(localized: "Cannot read Grok Build database")
             case .tokenMissing: return String(localized: "No accessToken in Grok Build database; sign in to Grok Build first")
@@ -24,7 +24,7 @@ enum CursorLocalToken {
         }
     }
 
-    // 本机 Cursor 当前登录：token + 邮箱 + 会员类型（用来区分旧套餐 / 融合）
+    // 本机 Grok Build 当前登录：token + 邮箱 + 会员类型（用来区分旧套餐 / 融合）
     struct LocalProfile: Equatable {
         var token: String
         var email: String?
@@ -42,19 +42,18 @@ enum CursorLocalToken {
         var hasToken: Bool
     }
 
-    // Cursor 桌面端默认安装路径
+    // 桌面端默认安装路径（二进制仍可能叫 Cursor.app）
     private static let appPath = "/Applications/Cursor.app"
     private static let tokenKey = "cursorAuth/accessToken"
     private static let emailKey = "cursorAuth/cachedEmail"
     private static let membershipKey = "cursorAuth/stripeMembershipType"
-    // 新版 Cursor 开启 authTokenEncryptionAtRest 后的密封前缀
+    // 开启 authTokenEncryptionAtRest 后的密封前缀（系统侧仍用 cursor-safe-storage）
     private static let sealedPrefix = "cursor-safe-storage:v1:"
-    // Electron safeStorage / Chromium OSCrypt 的 Keychain 项
+    // Electron safeStorage / Chromium OSCrypt 的 Keychain 项（系统弹窗名仍可能是 Cursor）
     private static let keychainService = "Cursor Safe Storage"
-    // Pulse 用 Cursor Key；CodexBar 文档写 Cursor，两者都试
     private static let keychainAccounts = ["Cursor Key", "Cursor"]
 
-    static var isCursorInstalled: Bool {
+    static var isGrokBuildInstalled: Bool {
         FileManager.default.fileExists(atPath: appPath)
             || FileManager.default.fileExists(atPath: defaultDatabaseURL.path)
     }
@@ -108,7 +107,7 @@ enum CursorLocalToken {
         guard FileManager.default.fileExists(atPath: path) else {
             // 默认路径不存在时，当作未安装；自定义路径则报缺库
             if databaseURL.standardizedFileURL == defaultDatabaseURL.standardizedFileURL {
-                return .failure(FileManager.default.fileExists(atPath: appPath) ? .dbMissing : .cursorNotInstalled)
+                return .failure(FileManager.default.fileExists(atPath: appPath) ? .dbMissing : .grokBuildNotInstalled)
             }
             return .failure(.dbMissing)
         }
@@ -177,7 +176,7 @@ enum CursorLocalToken {
 
     // MARK: - Discovery
 
-    // 全机常见位置 + Spotlight：找带 User/globalStorage/state.vscdb 的 Cursor 配置
+    // 全机常见位置 + Spotlight：找带 User/globalStorage/state.vscdb 的 Grok Build 配置
     static func discoverInstalls() -> [DiscoveredInstall] {
         var found: [URL] = []
         let fm = FileManager.default
@@ -189,7 +188,8 @@ enum CursorLocalToken {
         if let kids = try? fm.contentsOfDirectory(at: support, includingPropertiesForKeys: [.isDirectoryKey]) {
             for kid in kids {
                 let name = kid.lastPathComponent.lowercased()
-                guard name.contains("cursor") else { continue }
+                // 默认 Application Support/Cursor，以及自定义目录名含 grok / cursor
+                guard name.contains("cursor") || name.contains("grok") else { continue }
                 let db = kid.appendingPathComponent("User/globalStorage/state.vscdb")
                 found.append(db)
             }

@@ -5,15 +5,16 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-SCHEME="CursorStatusBar"
-APP_NAME="CursorStatusBar"
+SCHEME="GrokBuildStatusBar"
+APP_NAME="GrokBuildStatusBar"
+PROJECT="$ROOT/GrokBuildStatusBar.xcodeproj"
 DERIVED="$ROOT/build"
 STAGING="$ROOT/dist/dmg-staging"
 OUT_DIR="$ROOT/dist"
 
 # 从工程读取 MARKETING_VERSION
 VERSION="$(
-  grep -m1 'MARKETING_VERSION' "$ROOT/CursorStatusBar.xcodeproj/project.pbxproj" \
+  grep -m1 'MARKETING_VERSION' "$PROJECT/project.pbxproj" \
     | sed -E 's/.*MARKETING_VERSION = ([^;]+);/\1/' \
     | tr -d ' '
 )"
@@ -24,6 +25,7 @@ fi
 
 echo "==> 编译 Release ${APP_NAME} v${VERSION}"
 xcodebuild \
+  -project "$PROJECT" \
   -scheme "$SCHEME" \
   -configuration Release \
   -destination "platform=macOS" \
@@ -53,7 +55,7 @@ cp -R "$APP" "$STAGING/"
 ln -s /Applications "$STAGING/Applications"
 
 hdiutil create \
-  -volname "Cursor Status Bar" \
+  -volname "Grok Build Status Bar" \
   -srcfolder "$STAGING" \
   -ov -format UDZO \
   "$DMG"

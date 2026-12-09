@@ -1,6 +1,6 @@
 import Foundation
 
-enum CursorAPIError: LocalizedError {
+enum GrokBuildAPIError: LocalizedError {
     case missingToken
     case badCookie
     case http(Int)
@@ -18,7 +18,7 @@ enum CursorAPIError: LocalizedError {
     }
 }
 
-final class CursorAPI {
+final class GrokBuildAPI {
     private let session: URLSession
     private let webHost = URL(string: "https://cursor.com")!
     // 桌面端同一套 DashboardService（Connect JSON）
@@ -30,7 +30,7 @@ final class CursorAPI {
 
     // MARK: - Public
 
-    func authMe(auth: CursorAuth) async throws -> Int {
+    func authMe(auth: GrokBuildAuth) async throws -> Int {
         switch auth {
         case .bearer(let token):
             return try await connectGetMe(token: token)
@@ -39,7 +39,7 @@ final class CursorAPI {
         }
     }
 
-    func periodUsage(auth: CursorAuth) async throws -> PeriodUsage {
+    func periodUsage(auth: GrokBuildAuth) async throws -> PeriodUsage {
         switch auth {
         case .bearer(let token):
             // 新套餐 / Unified：桌面端只走 api2 GetCurrentPeriodUsage
@@ -61,7 +61,7 @@ final class CursorAPI {
     }
 
     // Grok Bot 周用量；账号未开通或无额度时返回 nil，失败也当没有
-    func grokBotUsage(auth: CursorAuth) async -> GrokBotUsage? {
+    func grokBotUsage(auth: GrokBuildAuth) async -> GrokBotUsage? {
         do {
             switch auth {
             case .bearer(let token):
@@ -86,13 +86,13 @@ final class CursorAPI {
         }
     }
 
-    func lastEvents(auth: CursorAuth, userId: Int, pageSize: Int = 20) async throws -> [UsageEvent] {
+    func lastEvents(auth: GrokBuildAuth, userId: Int, pageSize: Int = 20) async throws -> [UsageEvent] {
         let end = Date()
         let start = end.addingTimeInterval(-30 * 86400)
         return try await eventsPage(auth: auth, userId: userId, start: start, end: end, page: 1, pageSize: pageSize)
     }
 
-    func allEvents(auth: CursorAuth, userId: Int, start: Date, end: Date) async throws -> [UsageEvent] {
+    func allEvents(auth: GrokBuildAuth, userId: Int, start: Date, end: Date) async throws -> [UsageEvent] {
         var page = 1
         var all: [UsageEvent] = []
         while true {
@@ -122,13 +122,13 @@ final class CursorAPI {
             body: Data("{}".utf8)
         )
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw CursorAPIError.decode
+            throw GrokBuildAPIError.decode
         }
         // Connect JSON：userId / user_id
         if let id = intVal(root["userId"]) ?? intVal(root["user_id"]) {
             return id
         }
-        throw CursorAPIError.noUserId
+        throw GrokBuildAPIError.noUserId
     }
 
     private func connectPeriodUsage(token: String) async throws -> PeriodUsage {
@@ -173,7 +173,7 @@ final class CursorAPI {
     private func connectRequest(method: String, token: String, body: Data) async throws -> Data {
         let path = "/aiserver.v1.DashboardService/\(method)"
         guard let url = URL(string: path, relativeTo: apiHost)?.absoluteURL else {
-            throw CursorAPIError.decode
+            throw GrokBuildAPIError.decode
         }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
@@ -181,11 +181,11 @@ final class CursorAPI {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("1", forHTTPHeaderField: "Connect-Protocol-Version")
-        req.setValue("CursorStatusBar/1.0", forHTTPHeaderField: "User-Agent")
+        req.setValue("GrokBuildStatusBar/1.0", forHTTPHeaderField: "User-Agent")
         req.httpBody = body
         let (data, resp) = try await session.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
-        guard (200..<300).contains(code) else { throw CursorAPIError.http(code) }
+        guard (200..<300).contains(code) else { throw GrokBuildAPIError.http(code) }
         return data
     }
 
@@ -196,7 +196,7 @@ final class CursorAPI {
         let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         if let id = obj?["id"] as? Int { return id }
         if let id = obj?["id"] as? String, let n = Int(id) { return n }
-        throw CursorAPIError.noUserId
+        throw GrokBuildAPIError.noUserId
     }
 
     private func webEventsPage(
@@ -228,7 +228,7 @@ final class CursorAPI {
     }
 
     private func eventsPage(
-        auth: CursorAuth,
+        auth: GrokBuildAuth,
         userId: Int,
         start: Date,
         end: Date,
@@ -259,13 +259,13 @@ final class CursorAPI {
 
     private func webRequest(method: String, path: String, cookie: String, body: Data?) async throws -> Data {
         guard let url = URL(string: path, relativeTo: webHost)?.absoluteURL else {
-            throw CursorAPIError.decode
+            throw GrokBuildAPIError.decode
         }
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue(cookie, forHTTPHeaderField: "Cookie")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("CursorStatusBar/1.0", forHTTPHeaderField: "User-Agent")
+        req.setValue("GrokBuildStatusBar/1.0", forHTTPHeaderField: "User-Agent")
         if method == "POST" {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.setValue("https://cursor.com", forHTTPHeaderField: "Origin")
@@ -273,7 +273,7 @@ final class CursorAPI {
         }
         let (data, resp) = try await session.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
-        guard (200..<300).contains(code) else { throw CursorAPIError.http(code) }
+        guard (200..<300).contains(code) else { throw GrokBuildAPIError.http(code) }
         return data
     }
 
@@ -281,7 +281,7 @@ final class CursorAPI {
 
     private func parsePeriod(_ data: Data) throws -> PeriodUsage {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw CursorAPIError.decode
+            throw GrokBuildAPIError.decode
         }
         var out = PeriodUsage()
         // planUsage / plan_usage；或 usage-summary 的 individualUsage.plan

@@ -229,7 +229,7 @@ private enum PlatformPayload {
 
 // MARK: - 调试日志
 
-// 把平台返回的原始状态与响应片段写到 ~/Library/Logs/CursorStatusBar/deepseek.log。
+// 把平台返回的原始状态与响应片段写到 ~/Library/Logs/GrokBuildStatusBar/deepseek.log。
 // 只记状态码和响应正文，不记 token / cookie，出问题时可据此定位真实错误。
 enum DeepSeekLog {
     static func write(_ text: String) {
@@ -237,7 +237,7 @@ enum DeepSeekLog {
         let line = "[\(stamp)] \(text)\n"
         guard let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
         else { return }
-        let dir = library.appendingPathComponent("Logs/CursorStatusBar", isDirectory: true)
+        let dir = library.appendingPathComponent("Logs/GrokBuildStatusBar", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("deepseek.log")
         if let handle = try? FileHandle(forWritingTo: file) {
@@ -251,7 +251,7 @@ enum DeepSeekLog {
 
     static var fileURL: URL? {
         FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("Logs/CursorStatusBar/deepseek.log")
+            .appendingPathComponent("Logs/GrokBuildStatusBar/deepseek.log")
     }
 }
 

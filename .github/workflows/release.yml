@@ -56,7 +56,7 @@ jobs:
       - name: Verify artifacts
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
-          ls -lh "dist/CursorStatusBar-${VERSION}.zip" "dist/CursorStatusBar-${VERSION}.dmg"
+          ls -lh "dist/GrokBuildStatusBar-${VERSION}.zip" "dist/GrokBuildStatusBar-${VERSION}.dmg"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -65,7 +65,7 @@ jobs:
           name: ${{ steps.meta.outputs.tag }}
           generate_release_notes: true
           files: |
-            dist/CursorStatusBar-${{ steps.meta.outputs.version }}.zip
-            dist/CursorStatusBar-${{ steps.meta.outputs.version }}.dmg
+            dist/GrokBuildStatusBar-${{ steps.meta.outputs.version }}.zip
+            dist/GrokBuildStatusBar-${{ steps.meta.outputs.version }}.dmg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

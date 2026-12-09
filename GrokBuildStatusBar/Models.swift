@@ -1,7 +1,7 @@
 import Foundation
 
 // 最多两个 Grok Build 账号：主号 / 副号
-enum CursorAccountSlot: String, CaseIterable, Identifiable {
+enum GrokBuildAccountSlot: String, CaseIterable, Identifiable {
     case primary
     case secondary
 
@@ -38,7 +38,7 @@ enum CursorAccountSlot: String, CaseIterable, Identifiable {
 }
 
 // 旧套餐拆 Auto/API；融合套餐只有总用量百分比
-enum CursorPlanKind: String, Equatable {
+enum GrokBuildPlanKind: String, Equatable {
     case classic
     case unified
 }
@@ -54,7 +54,7 @@ struct PeriodUsage: Equatable {
     var ondValid: Bool = false
     var billingCycleEnd: Date?
     // 解析接口后标记，UI 按此切换 Auto/API 或 Included
-    var planKind: CursorPlanKind = .classic
+    var planKind: GrokBuildPlanKind = .classic
 
     // Auto / 融合 Included 剩余百分比，给状态栏圆环用
     var autoRemaining: Int { clamp(100 - autoPercentUsed) }
