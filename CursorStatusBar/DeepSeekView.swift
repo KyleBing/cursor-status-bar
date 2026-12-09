@@ -243,7 +243,7 @@ struct DeepSeekView: View {
     }
 
     // 按当前 range 的时间粒度倒序的用量列表，平台数据会按模型拆行
-    // 与 Cursor 页的列表一致：固定高度 + 内部滚动，行数多也不会把整页撑长
+    // 与 Grok Build 页的列表一致：固定高度 + 内部滚动，行数多也不会把整页撑长
     private var usageList: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text("Last usage")
@@ -281,7 +281,7 @@ struct DeepSeekView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                // 高度取 Cursor 页列表区的量级，面板里只占一小段
+                // 高度取 Grok Build 页列表区的量级，面板里只占一小段
                 .frame(height: 150)
                 if ds.usageRows.count > 30 {
                     Text("Showing latest 30 of \(ds.usageRows.count)")

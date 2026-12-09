@@ -12,7 +12,7 @@ enum PopoverTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .cursor: return "Cursor"
+        case .cursor: return "Grok Build"
         case .deepSeek: return "DeepSeek"
         }
     }
@@ -25,11 +25,12 @@ struct PopoverView: View {
     var onContentHeight: (CGFloat) -> Void = { _ in }
     // 记住上次停留的 tab，下次打开面板保持选择
     @AppStorage("selectedPopoverTab") private var selectedTab: PopoverTab = .cursor
+    // 账号设置默认折叠，展开状态记住
+    @AppStorage("grokAccountsExpanded") private var accountsExpanded = false
     @State private var tokenDraft = ""
     @State private var configDirDraft = ""
     @State private var showToken = false
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var hoverBar: ChartBar?
     @State private var tokenCopiedHint = false
     // 设置区正在编辑的账号（可与面板选中账号同步）
     @State private var settingsSlot: CursorAccountSlot = .primary
@@ -70,9 +71,6 @@ struct PopoverView: View {
             loadDrafts(for: settingsSlot)
             await store.refreshDetails()
         }
-        .onChange(of: store.chartRange) { _, range in
-            Task { await store.selectChart(range) }
-        }
         .onChange(of: store.activeSlot) { _, slot in
             settingsSlot = slot
             loadDrafts(for: slot)
@@ -94,18 +92,9 @@ struct PopoverView: View {
         .labelsHidden()
     }
 
-    // 有 token 的柱才算有图；全 0 的占位柱不当作数据
-    private var hasChartData: Bool {
-        store.chartBars.contains { $0.tokens > 0 }
-    }
-
-    private var hasLastUsage: Bool {
-        !store.lastEvents.isEmpty
-    }
-
-    // DeepSeek 或 Cursor 有图 / 有最近用量时铺满；否则按内容高度
+    // DeepSeek 有图/列表时铺满；Grok Build 只按内容高度
     private var fillPanel: Bool {
-        selectedTab == .deepSeek || hasChartData || hasLastUsage
+        selectedTab == .deepSeek
     }
 
     private func reportHeight(_ height: CGFloat) {
@@ -115,22 +104,12 @@ struct PopoverView: View {
         }
     }
 
-    // 原来的 Cursor 面板内容
+    // Grok Build（原 Cursor）面板：进度条与设置，不再展示柱状图 / 最近用量
     private var cursorTab: some View {
         VStack(alignment: .leading, spacing: 10) {
             summary
             if store.hasSecondaryAccount {
                 accountPicker
-            }
-            // 没有按日消耗就不画图，也不留图表高度
-            if hasChartData {
-                Divider()
-                chart
-            }
-            if hasLastUsage {
-                Divider()
-                lastList
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             settings
         }
@@ -157,8 +136,8 @@ struct PopoverView: View {
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Cursor usage")
+            HStack(spacing: 6) {
+                Text("Grok Build usage")
                     .font(.headline)
                 // 标题旁显示最近一次用量刷新的相对时间
                 if store.lastUpdated != nil {
@@ -168,15 +147,23 @@ struct PopoverView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                Spacer()
                 if store.isLoading {
                     ProgressView().controlSize(.small)
                 }
+                Spacer()
                 // 版本号来自 Info.plist，与 GitHub tag 对齐
                 Text("v\(appVersion)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                 githubLink
+                // 与 DeepSeek 标题栏一致：右侧圆形刷新图标
+                Button {
+                    Task { await store.refreshDetails() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .buttonStyle(.plain)
+                .help("Refresh usage")
             }
 
             if store.hasSecondaryAccount {
@@ -211,17 +198,14 @@ struct PopoverView: View {
                 if let grok = store.grokBot {
                     labeledPct("Grok", grok.remaining)
                 }
-                if let reset = usage.resetLabel {
-                    Text(reset)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                // 左侧重置日期，右侧剩余时长靠右、深色
+                if let when = usage.resetWhenLabel, let left = usage.remainingDurationLabel {
+                    resetDurationRow(when: when, remaining: left)
                 }
-                if let grokReset = store.grokBot?.resetLabel {
-                    Text(grokReset)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                if let grok = store.grokBot,
+                   let when = grok.resetWhenLabel,
+                   let left = grok.remainingDurationLabel {
+                    resetDurationRow(when: when, remaining: left)
                 }
             } else if let err = store.errorMessage {
                 Text(err).font(.caption).foregroundStyle(.red)
@@ -274,9 +258,9 @@ struct PopoverView: View {
         return formatter.localizedString(for: date, relativeTo: now)
     }
 
-    // Bundle 短版本，例如 1.06
+    // Bundle 短版本，例如 1.07
     private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.06"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.07"
     }
 
     private var githubURL: URL {
@@ -284,7 +268,7 @@ struct PopoverView: View {
     }
 
     private var dashboardURL: URL {
-        URL(string: "https://cursor.com/dashboard?tab=usage")!
+        URL(string: "https://grok.com/dashboard/usage")!
     }
 
     // 仅显示 GitHub 图标，点击打开仓库；不抢默认键盘焦点，避免打开面板时出现高亮框
@@ -319,200 +303,41 @@ struct PopoverView: View {
         }
     }
 
-    private var chart: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 8) {
-                Picker("range", selection: $store.chartRange) {
-                    ForEach(ChartRange.allCases) { r in
-                        Text(r.rawValue).tag(r)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 168, alignment: .leading)
-                .layoutPriority(1)
-
-                Spacer(minLength: 8)
-
-                Group {
-                    if store.isChartLoading {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        VStack(alignment: .trailing, spacing: 1) {
-                            Text("\(TokenFormat.label(chartTokenTotal)) tokens")
-                                .font(.subheadline.monospacedDigit().weight(.semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            // 当前 range 独立刷新时间，与上方周期用量不同步
-                            if store.chartLastUpdated != nil {
-                                TimelineView(.periodic(from: .now, by: 1)) { context in
-                                    Text(relativeUpdated(from: store.chartLastUpdated, now: context.date))
-                                        .font(.caption2.monospacedDigit())
-                                        .foregroundStyle(.tertiary)
-                                }
-                            }
-                        }
-                    }
-                }
-                .frame(width: 120, alignment: .trailing)
-            }
-
-            if let hoverBar {
-                Text("\(hoverBar.hoverTitle)  \(hoverBar.tokensLabel) tokens")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Text("Hover chart to view tokens")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-
-            ZStack {
-                if store.chartBars.isEmpty {
-                    Color.clear
-                } else {
-                    tokenChart
-                        .opacity(store.isChartLoading ? 0.25 : 1)
-                }
-                if store.isChartLoading {
-                    ProgressView()
-                        .controlSize(.regular)
-                }
-            }
-            // 图表区高度约为原先的 2/3
-            .frame(height: 144)
+    // 重置日期在左，剩余时长 1D 23:34:45 靠右深色
+    private func resetDurationRow(when: String, remaining: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(when)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Text(remaining)
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.trailing)
+                .fixedSize()
         }
-        .onChange(of: store.chartRange) { _, _ in
-            hoverBar = nil
-        }
-    }
-
-    private var tokenChart: some View {
-        VStack(spacing: 0) {
-            Chart(store.chartBars) { bar in
-                BarMark(
-                    x: .value("t", bar.category),
-                    y: .value("tokens", bar.tokens),
-                    width: .ratio(2.0 / 3.0)
-                )
-                .cornerRadius(0)
-                .foregroundStyle(barFill(bar))
-            }
-            .chartXScale(domain: store.chartBars.map(\.category))
-            .chartYScale(domain: yDomain)
-            .chartXAxis {
-                AxisMarks(values: labeledCategories) { _ in
-                    AxisGridLine()
-                    AxisTick()
-                }
-            }
-            .chartYAxis {
-                AxisMarks(position: .leading) { value in
-                    AxisGridLine()
-                    AxisTick()
-                    AxisValueLabel {
-                        if let n = value.as(Int.self) {
-                            Text(TokenFormat.label(n)).fixedSize()
-                        } else if let n = value.as(Double.self) {
-                            Text(TokenFormat.label(Int(n.rounded()))).fixedSize()
-                        }
-                    }
-                }
-            }
-            .chartOverlay { proxy in
-                ChartHoverOverlay(
-                    proxy: proxy,
-                    bars: store.chartBars,
-                    hoverBar: hoverBar,
-                    onHover: { hoverBar = $0 }
-                )
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            // 轴标签放在图外，不挤进每个柱的格子
-            HStack(spacing: 0) {
-                ForEach(store.chartBars) { bar in
-                    Text(bar.axisLabel.isEmpty ? " " : bar.axisLabel)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .padding(.leading, 28)
-            .padding(.top, 4)
-        }
-    }
-
-    private func barFill(_ bar: ChartBar) -> Color {
-        if hoverBar == nil || hoverBar?.id == bar.id {
-            return Color.accentColor
-        }
-        return Color.accentColor.opacity(0.28)
-    }
-
-    private var labeledCategories: [String] {
-        store.chartBars.filter { !$0.axisLabel.isEmpty }.map(\.category)
-    }
-
-    private var chartTokenTotal: Int {
-        store.chartBars.reduce(0) { $0 + $1.tokens }
-    }
-
-    private var yDomain: ClosedRange<Double> {
-        let peak = store.chartBars.map(\.tokens).max() ?? 0
-        let top = max(Double(peak) * 1.18, 1)
-        return 0...top
-    }
-
-    private var lastList: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Last usage")
-                .font(.subheadline.weight(.semibold))
-            ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: 6) {
-                    if store.lastEvents.isEmpty {
-                        Text("No records").font(.caption).foregroundStyle(.secondary)
-                    } else {
-                        ForEach(store.lastEvents.prefix(20)) { ev in
-                            // 时间、模型、用量放在同一行
-                            HStack(alignment: .center, spacing: 8) {
-                                Text(timeString(ev.timestamp))
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize()
-                                Text(ev.model)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                Spacer(minLength: 8)
-                                Text(ev.tokensLabel)
-                                    .font(.body.monospacedDigit().weight(.semibold))
-                                    .foregroundStyle(.primary)
-                                    .fixedSize()
-                                if ev.isIncluded {
-                                    Text("Inc")
-                                        .font(.caption2.weight(.bold))
-                                        .padding(.horizontal, 4)
-                                        .padding(.vertical, 1)
-                                        .background(Color.green.opacity(0.25))
-                                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
     private var settings: some View {
         VStack(alignment: .leading, spacing: 6) {
             Divider()
-            HStack(spacing: 6) {
+            // 账号设置默认折叠，日常只看用量
+            DisclosureGroup(isExpanded: $accountsExpanded) {
+                accountsSettingsBody
+                    .padding(.top, 6)
+            } label: {
                 Text("Accounts")
                     .font(.subheadline.weight(.semibold))
+            }
+        }
+    }
+
+    // 折叠区内的账号配置与偏好
+    private var accountsSettingsBody: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
                 Picker("settings account", selection: $settingsSlot) {
                     ForEach(CursorAccountSlot.allCases) { slot in
                         Text(slot.title).tag(slot)
@@ -616,21 +441,18 @@ struct PopoverView: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Button("Import from Cursor") {
+                    Button("Import from Grok Build") {
                         store.applyConfigDir(configDirDraft, slot: settingsSlot)
                         if let token = store.importToken(slot: settingsSlot, configPath: configDirDraft) {
                             tokenDraft = token
                             store.activeSlot = settingsSlot
                         }
                     }
-                    .help(String(localized: "Import session token from local Cursor SQLite"))
+                    .help(String(localized: "Import session token from local Grok Build SQLite"))
                     Button("Save") {
                         store.applyConfigDir(configDirDraft, slot: settingsSlot)
                         store.applyToken(tokenDraft, slot: settingsSlot)
                         store.activeSlot = settingsSlot
-                    }
-                    Button("Refresh") {
-                        Task { await store.refreshDetails(forceChart: true) }
                     }
                     if settingsSlot == .secondary, store.hasToken(for: .secondary) {
                         Button("Remove") {
@@ -687,13 +509,13 @@ struct PopoverView: View {
                     AppLanguage.current = newValue
                     languageNeedsRestart = true
                 }
-                // 最后一排：打开 Cursor Dashboard 网页
+                // 最后一排：打开 Grok Build Dashboard 网页
                 Button {
                     NSWorkspace.shared.open(dashboardURL)
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "safari")
-                        Text("Open Cursor Dashboard")
+                        Text("Open Grok Build Dashboard")
                     }
                 }
                 .buttonStyle(.link)
@@ -710,7 +532,7 @@ struct PopoverView: View {
         panel.directoryURL = URL(fileURLWithPath: configDirDraft.isEmpty
             ? CursorLocalToken.defaultConfigRoot.path
             : (configDirDraft as NSString).expandingTildeInPath)
-        panel.message = String(localized: "Choose a Cursor config directory (user-data-dir)")
+        panel.message = String(localized: "Choose a Grok Build config directory (user-data-dir)")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         configDirDraft = url.path
         store.applyConfigDir(url.path, slot: settingsSlot)
@@ -741,13 +563,6 @@ struct PopoverView: View {
         }
     }
 
-    private func timeString(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale.current
-        f.dateStyle = .short
-        f.timeStyle = .medium
-        return f.string(from: date)
-    }
 }
 
 struct ChartHoverOverlay: View {

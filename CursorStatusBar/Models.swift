@@ -1,6 +1,6 @@
 import Foundation
 
-// 最多两个 Cursor 账号：主号 / 副号
+// 最多两个 Grok Build 账号：主号 / 副号
 enum CursorAccountSlot: String, CaseIterable, Identifiable {
     case primary
     case secondary
@@ -83,19 +83,25 @@ struct PeriodUsage: Equatable {
         return String(format: "$%.2f", Double(cents) / 100.0)
     }
 
-    var resetLabel: String? {
+    // 重置日期文案（不含剩余时长）
+    var resetWhenLabel: String? {
         guard let end = billingCycleEnd else { return nil }
-        return Self.resetText(until: end, grok: false)
+        return Self.resetWhenText(until: end, grok: false)
     }
 
-    // 重置时刻写到几时几分，并给出剩余的天 / 小时 / 分钟
-    static func resetText(until end: Date, grok: Bool) -> String {
+    // 剩余时长：1D 23:34:45
+    var remainingDurationLabel: String? {
+        guard let end = billingCycleEnd else { return nil }
+        return Self.remainingText(until: end)
+    }
+
+    // 重置时刻写到几时几分（左侧）；剩余时长单独靠右显示
+    static func resetWhenText(until end: Date, grok: Bool) -> String {
         let when = clockText(from: end)
-        let left = remainingText(until: end)
         if grok {
-            return String(format: String(localized: "Grok resets %1$@ · %2$@"), when, left)
+            return String(format: String(localized: "Grok resets %@"), when)
         }
-        return String(format: String(localized: "Resets %1$@ · %2$@"), when, left)
+        return String(format: String(localized: "Resets %@"), when)
     }
 
     private static func clockText(from date: Date) -> String {
@@ -107,18 +113,18 @@ struct PeriodUsage: Equatable {
         return fmt.string(from: date)
     }
 
-    private static func remainingText(until end: Date, now: Date = Date()) -> String {
+    // 剩余时长：有整天时为 "1D 23:34:45"，否则为 "23:34:45"
+    static func remainingText(until end: Date, now: Date = Date()) -> String {
         let seconds = max(0, Int(end.timeIntervalSince(now)))
         let days = seconds / 86_400
         let hours = (seconds % 86_400) / 3_600
         let minutes = (seconds % 3_600) / 60
+        let secs = seconds % 60
+        let clock = String(format: "%02d:%02d:%02d", hours, minutes, secs)
         if days > 0 {
-            return String(format: String(localized: "%lldd %lldh %lldm left"), days, hours, minutes)
+            return "\(days)D \(clock)"
         }
-        if hours > 0 {
-            return String(format: String(localized: "%lldh %lldm left"), hours, minutes)
-        }
-        return String(format: String(localized: "%lldm left"), minutes)
+        return clock
     }
 
     private func clamp(_ value: Double) -> Int {
@@ -137,9 +143,14 @@ struct GrokBotUsage: Equatable {
         Int(min(100, max(0, 100 - percentUsed)).rounded())
     }
 
-    var resetLabel: String? {
+    var resetWhenLabel: String? {
         guard let end = resetAt else { return nil }
-        return PeriodUsage.resetText(until: end, grok: true)
+        return PeriodUsage.resetWhenText(until: end, grok: true)
+    }
+
+    var remainingDurationLabel: String? {
+        guard let end = resetAt else { return nil }
+        return PeriodUsage.remainingText(until: end)
     }
 }
 

@@ -3,7 +3,7 @@ import Combine
 
 @MainActor
 final class UsageStore: ObservableObject {
-    // 当前面板选中的账号（图表 / Last usage / token 编辑）
+    // 当前面板选中的账号（摘要 / token 编辑）
     @Published var activeSlot: CursorAccountSlot = .primary {
         didSet {
             guard oldValue != activeSlot else { return }
@@ -28,15 +28,10 @@ final class UsageStore: ObservableObject {
     // 以下字段跟随 activeSlot，供现有面板逻辑复用
     @Published var usage: PeriodUsage?
     @Published var grokBot: GrokBotUsage?
-    @Published var lastEvents: [UsageEvent] = []
-    @Published var chartBars: [ChartBar] = []
-    @Published var chartRange: ChartRange = .hours24
     @Published var errorMessage: String?
     @Published var isLoading = false
-    @Published var isChartLoading = false
     @Published var hasToken = false
     @Published var lastUpdated: Date?
-    @Published var chartLastUpdated: Date?
 
     // 菜单栏外圈 API / Ond 柱，默认关闭；双账号时菜单栏仍画两个扇形
     @Published var showExtraRings: Bool = false {
@@ -78,13 +73,6 @@ final class UsageStore: ObservableObject {
     func configDir(for slot: CursorAccountSlot) -> String {
         TokenStore.loadConfigDir(slot: slot)
             ?? (slot == .primary ? CursorLocalToken.defaultConfigRoot.path : "")
-    }
-
-    private func chartStaleInterval(for range: ChartRange) -> TimeInterval {
-        switch range {
-        case .hours24: return 30 * 60
-        case .days7, .days30: return 12 * 60 * 60
-        }
     }
 
     init() {
@@ -319,93 +307,10 @@ final class UsageStore: ObservableObject {
         }
     }
 
+    // forceChart 保留兼容旧调用；面板已不再展示柱状图 / 最近用量
     func refreshDetails(forceChart: Bool = false) async {
+        _ = forceChart
         await refreshPeriod(slot: activeSlot)
-        await refreshLast()
-        if usage?.planKind == .unified {
-            chartBars = []
-            isChartLoading = false
-            chartLastUpdated = nil
-            return
-        }
-        await refreshChart(chartRange, force: forceChart)
-    }
-
-    func selectChart(_ range: ChartRange) async {
-        guard usage?.planKind != .unified else {
-            chartBars = []
-            isChartLoading = false
-            return
-        }
-        chartRange = range
-        let runtime = runtimes[activeSlot] ?? SlotRuntime()
-        chartLastUpdated = runtime.chartUpdatedAt[range]
-        if let cached = runtime.chartCache[range] {
-            chartBars = cached
-            isChartLoading = false
-            if isChartStale(range, runtime: runtime) {
-                await refreshChart(range, force: true)
-            }
-            return
-        }
-        chartBars = []
-        isChartLoading = true
-        await refreshChart(range, force: false)
-    }
-
-    func refreshLast() async {
-        guard let runtime = runtimes[activeSlot], let auth = runtime.auth, canFetchEvents(auth, userId: runtime.userId) else {
-            return
-        }
-        do {
-            lastEvents = try await api.lastEvents(auth: auth, userId: runtime.userId, pageSize: 20)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    private func refreshChart(_ range: ChartRange, force: Bool) async {
-        var runtime = runtimes[activeSlot] ?? SlotRuntime()
-        if !force, let cached = runtime.chartCache[range], !isChartStale(range, runtime: runtime) {
-            chartBars = cached
-            chartLastUpdated = runtime.chartUpdatedAt[range]
-            isChartLoading = false
-            return
-        }
-        guard let auth = runtime.auth, canFetchEvents(auth, userId: runtime.userId) else { return }
-        isChartLoading = true
-        let (start, end) = ChartAggregator.window(for: range)
-        do {
-            let events = try await api.allEvents(auth: auth, userId: runtime.userId, start: start, end: end)
-            runtime.eventCache[range] = events
-            let bars = ChartAggregator.bars(events: events, range: range)
-            runtime.chartCache[range] = bars
-            let now = Date()
-            runtime.chartUpdatedAt[range] = now
-            runtimes[activeSlot] = runtime
-            if chartRange == range {
-                chartBars = bars
-                chartLastUpdated = now
-            }
-        } catch {
-            errorMessage = error.localizedDescription
-            runtimes[activeSlot] = runtime
-        }
-        if chartRange == range {
-            isChartLoading = false
-        }
-    }
-
-    private func isChartStale(_ range: ChartRange, runtime: SlotRuntime) -> Bool {
-        guard let updated = runtime.chartUpdatedAt[range] else { return true }
-        return Date().timeIntervalSince(updated) >= chartStaleInterval(for: range)
-    }
-
-    private func canFetchEvents(_ auth: CursorAuth, userId: Int) -> Bool {
-        switch auth {
-        case .bearer: return true
-        case .cookie: return userId > 0
-        }
     }
 
     @discardableResult
@@ -424,9 +329,6 @@ final class UsageStore: ObservableObject {
     private func clearRuntime(slot: CursorAccountSlot) {
         runtimes[slot] = SlotRuntime()
         if slot == activeSlot {
-            chartBars = []
-            lastEvents = []
-            chartLastUpdated = nil
             grokBot = nil
         }
     }
@@ -440,9 +342,6 @@ final class UsageStore: ObservableObject {
         isLoading = activeSlot == .primary ? primaryLoading : secondaryLoading
         let runtime = runtimes[activeSlot] ?? SlotRuntime()
         grokBot = runtime.grokBot
-        chartBars = runtime.chartCache[chartRange] ?? []
-        chartLastUpdated = runtime.chartUpdatedAt[chartRange]
-        lastEvents = []
         Task { await refreshDetails() }
     }
 
@@ -485,7 +384,4 @@ private struct SlotRuntime {
     var userId: Int = 0
     var auth: CursorAuth?
     var grokBot: GrokBotUsage?
-    var chartCache: [ChartRange: [ChartBar]] = [:]
-    var eventCache: [ChartRange: [UsageEvent]] = [:]
-    var chartUpdatedAt: [ChartRange: Date] = [:]
 }

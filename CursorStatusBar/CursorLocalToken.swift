@@ -14,12 +14,12 @@ enum CursorLocalToken {
 
         var errorDescription: String? {
             switch self {
-            case .cursorNotInstalled: return String(localized: "Cursor is not installed")
-            case .dbMissing: return String(localized: "Cursor local database not found")
-            case .openFailed: return String(localized: "Cannot read Cursor database")
-            case .tokenMissing: return String(localized: "No accessToken in Cursor database; sign in to Cursor first")
+            case .cursorNotInstalled: return String(localized: "Grok Build is not installed")
+            case .dbMissing: return String(localized: "Grok Build local database not found")
+            case .openFailed: return String(localized: "Cannot read Grok Build database")
+            case .tokenMissing: return String(localized: "No accessToken in Grok Build database; sign in to Grok Build first")
             case .keychainRefused: return String(localized: "Keychain denied Cursor Safe Storage; click Always Allow and import again")
-            case .decryptFailed: return String(localized: "Cannot decrypt Cursor accessToken; sign in to Cursor again")
+            case .decryptFailed: return String(localized: "Cannot decrypt Grok Build accessToken; sign in to Grok Build again")
             }
         }
     }

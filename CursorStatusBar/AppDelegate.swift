@@ -130,7 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.isVisible = true
         if let button = item.button {
             button.imagePosition = .imageOnly
-            button.toolTip = "Cursor / DeepSeek usage"
+            button.toolTip = "Grok Build / DeepSeek usage"
             button.target = self
             button.action = #selector(handleStatusClick)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -164,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let b = store.secondaryEmail ?? CursorAccountSlot.secondary.title
             tip = "\(a) · \(b)"
         } else {
-            tip = "Cursor / DeepSeek usage"
+            tip = "Grok Build / DeepSeek usage"
         }
         statusItem?.button?.toolTip = tip
         statusItem?.button?.image = StatusRingImage.make(
